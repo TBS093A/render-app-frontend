@@ -45,7 +45,13 @@ the tests through the agent API, so no GPU is needed. The scenarios:
 - datasets: upload and seal HDRIs, use them as synthetic backgrounds (the node downloads only the
   ones it needs), the job's output opens as a dataset; an open dataset takes more files until sealed.
 
-CI runs them in `pre-merge` (`ui-e2e` job).
+CI runs them through one reusable workflow, `.github/workflows/ui-e2e.yml`:
+- on a PR only with the `e2e` label (adding the label starts them);
+- always in `post-merge`, before a frontend release, with the latest backend release;
+- always in the backend's `post-merge`, with the backend candidate and the latest frontend
+  release. A backend change that breaks the UI stops the backend release.
+
+Releases publish the image post-merge tested, not a rebuild.
 
 ```shell
 docker build -t render-app-frontend:e2e .

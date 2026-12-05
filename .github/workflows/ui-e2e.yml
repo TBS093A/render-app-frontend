@@ -1,0 +1,124 @@
+# UI TESTS (Playwright, e2e/) as a reusable workflow - one definition for every place that runs them:
+#
+#   render-app-frontend pre-merge   only for PRs labelled "e2e" (frontend image under test)
+#   render-app-frontend post-merge  always: release qualification of the frontend candidate
+#   render-app-backend  post-merge  always: release qualification of the backend candidate
+#
+# Each image is either a reference (pulled) or a local tag loaded first from an artifact of the
+# calling run (image.tar). An empty image means the latest GitHub release of that repository.
+# The stack is e2e/compose.yml; nodes are fake agents, so no GPU is needed.
+name: ui-e2e
+
+on:
+  workflow_call:
+    inputs:
+      frontend_image:
+        description: image to test; empty = latest render-app-frontend release
+        type: string
+        default: ""
+      frontend_image_artifact:
+        description: artifact of this run with image.tar holding frontend_image
+        type: string
+        default: ""
+      backend_image:
+        description: backend to test against; empty = latest render-app-backend release
+        type: string
+        default: ""
+      backend_image_artifact:
+        description: artifact of this run with image.tar holding backend_image
+        type: string
+        default: ""
+      tests_ref:
+        description: ref of render-app-frontend whose e2e/ runs, when called from another repository
+        type: string
+        default: develop
+
+permissions:
+  contents: read
+
+jobs:
+  ui-e2e:
+    name: UI tests (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: TBS093A/render-app-frontend
+          # in this repository: the commit under test; from elsewhere: tests_ref
+          ref: ${{ github.repository != 'TBS093A/render-app-frontend' && inputs.tests_ref || '' }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        if: inputs.frontend_image_artifact != ''
+        with: { name: "${{ inputs.frontend_image_artifact }}", path: .images/frontend }
+      - uses: actions/download-artifact@v4
+        if: inputs.backend_image_artifact != ''
+        with: { name: "${{ inputs.backend_image_artifact }}", path: .images/backend }
+      - name: images under test
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FRONTEND_IMAGE: ${{ inputs.frontend_image }}
+          BACKEND_IMAGE: ${{ inputs.backend_image }}
+        run: |
+          set -euo pipefail
+          for tar in .images/*/image.tar; do
+            if [ -f "$tar" ]; then docker load -i "$tar"; fi
+          done
+          rm -rf .images
+          latest() { gh release view --repo "TBS093A/$1" --json tagName --jq '.tagName | ltrimstr("v")'; }
+          FRONTEND_IMAGE=${FRONTEND_IMAGE:-ghcr.io/tbs093a/render-app-frontend:$(latest render-app-frontend)}
+          BACKEND_IMAGE=${BACKEND_IMAGE:-ghcr.io/tbs093a/render-app-backend:$(latest render-app-backend)}
+          echo "frontend: $FRONTEND_IMAGE" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "backend:  $BACKEND_IMAGE" | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            echo "XGPU_FRONTEND_IMAGE=$FRONTEND_IMAGE"
+            echo "XGPU_BACKEND_IMAGE=$BACKEND_IMAGE"
+          } >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: install Playwright (chromium)
+        working-directory: e2e
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: start the stack (e2e/compose.yml)
+        run: |
+          set -euo pipefail
+          docker compose -f e2e/compose.yml up -d --quiet-pull
+          for _ in $(seq 1 60); do
+            curl -fsS -o /dev/null http://127.0.0.1:58080/api/openapi.json && exit 0
+            sleep 2
+          done
+          docker compose -f e2e/compose.yml logs
+          exit 1
+      - name: playwright test
+        working-directory: e2e
+        run: |
+          set -uo pipefail
+          rc=0
+          npx playwright test 2>&1 | tee playwright.log || rc=$?
+          summary=$(grep -E '^\s+[0-9]+ (passed|failed|flaky|skipped)' playwright.log | xargs echo)
+          python3 ../ci-gate.py result ui-e2e "$rc" "${summary:-no result}"
+          mv gate-results.json ..
+          exit "$rc"
+      - name: stack logs
+        if: failure()
+        run: docker compose -f e2e/compose.yml logs --no-color --tail 200 backend frontend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate-ui-e2e
+          path: gate-results.json
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            e2e/report
+            e2e/test-results
+          retention-days: 7
+          if-no-files-found: ignore

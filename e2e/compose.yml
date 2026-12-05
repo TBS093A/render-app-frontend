@@ -35,7 +35,8 @@ services:
       - "127.0.0.1:59000:9000"
 
   backend:
-    image: ghcr.io/tbs093a/render-app-backend:${XGPU_BACKEND_TAG:-0.10.0}
+    # CI (ui-e2e.yml) sets XGPU_BACKEND_IMAGE: the backend candidate or the latest release
+    image: ${XGPU_BACKEND_IMAGE:-ghcr.io/tbs093a/render-app-backend:${XGPU_BACKEND_TAG:-0.10.0}}
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
