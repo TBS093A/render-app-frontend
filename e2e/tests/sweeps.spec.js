@@ -10,7 +10,7 @@ test('a grid of render settings, the fastest trial marked', async ({ page, backe
     await signIn(alice, 'view=sweeps');
     await page.click('.create-button');
     await page.getByLabel('WORKLOAD').selectOption('blender-render');
-    await page.getByLabel('NAME').fill('samples bench');
+    await page.getByLabel('NAME', { exact: true }).fill('samples bench');
     await page.getByLabel(/^Model Id\b/).selectOption({ label: 'bench v1.0 (.blend)' });
     // a param of the grid leaves the shared form; an unknown one is refused
     await page.getByLabel(/^SWEEP OVER\b/).fill('{"nope": [1]}');
