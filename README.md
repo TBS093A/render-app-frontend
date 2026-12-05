@@ -51,7 +51,8 @@ CI runs them through one reusable workflow, `.github/workflows/ui-e2e.yml`:
 - on a PR only with the `e2e` label (adding the label starts them);
 - always in `post-merge`, before a frontend release, with the latest backend release;
 - always in the backend's `post-merge`, with the backend candidate and the latest frontend
-  release. A backend change that breaks the UI stops the backend release.
+  release, using the e2e tests of that release's tag (a scenario on develop may need UI that is
+  not released yet). A backend change that breaks the UI stops the backend release.
 
 Releases publish the image post-merge tested, not a rebuild.
 

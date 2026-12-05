@@ -29,9 +29,11 @@ on:
         type: string
         default: ""
       tests_ref:
-        description: ref of render-app-frontend whose e2e/ runs, when called from another repository
+        description: >-
+          ref of render-app-frontend whose e2e/ runs, when called from another repository;
+          empty = the tests of the frontend under test (its release tag, or develop for an image)
         type: string
-        default: develop
+        default: ""
 
 permissions:
   contents: read
@@ -42,11 +44,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      # The tests must match the frontend they drive: a scenario merged to develop may need a UI
+      # that is not released yet, so the latest release is tested with the tests of its own tag.
+      - name: tests matching the frontend under test
+        id: tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SELF: ${{ github.repository == 'TBS093A/render-app-frontend' }}
+          TESTS_REF: ${{ inputs.tests_ref }}
+          FRONTEND_IMAGE: ${{ inputs.frontend_image }}
+        run: |
+          set -euo pipefail
+          # read the latest frontend release once: its image and its tests must be the same one
+          release=""
+          if [ -z "$FRONTEND_IMAGE" ]; then
+            release=$(gh release view --repo TBS093A/render-app-frontend --json tagName --jq .tagName)
+          fi
+          if [ "$SELF" = true ]; then ref=""   # the commit under test
+          elif [ -n "$TESTS_REF" ]; then ref=$TESTS_REF
+          elif [ -n "$release" ]; then ref=$release
+          else ref=develop
+          fi
+          echo "tests: ${ref:-this commit}" | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo "ref=$ref"; echo "release=${release#v}"; } >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
         with:
           repository: TBS093A/render-app-frontend
-          # in this repository: the commit under test; from elsewhere: tests_ref
-          ref: ${{ github.repository != 'TBS093A/render-app-frontend' && inputs.tests_ref || '' }}
+          ref: ${{ steps.tests.outputs.ref }}
           persist-credentials: false
       - uses: actions/download-artifact@v4
         if: inputs.frontend_image_artifact != ''
@@ -58,6 +82,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FRONTEND_IMAGE: ${{ inputs.frontend_image }}
+          FRONTEND_RELEASE: ${{ steps.tests.outputs.release }}
           BACKEND_IMAGE: ${{ inputs.backend_image }}
         run: |
           set -euo pipefail
@@ -66,7 +91,7 @@ jobs:
           done
           rm -rf .images
           latest() { gh release view --repo "TBS093A/$1" --json tagName --jq '.tagName | ltrimstr("v")'; }
-          FRONTEND_IMAGE=${FRONTEND_IMAGE:-ghcr.io/tbs093a/render-app-frontend:$(latest render-app-frontend)}
+          FRONTEND_IMAGE=${FRONTEND_IMAGE:-ghcr.io/tbs093a/render-app-frontend:$FRONTEND_RELEASE}  # the tests' release
           BACKEND_IMAGE=${BACKEND_IMAGE:-ghcr.io/tbs093a/render-app-backend:$(latest render-app-backend)}
           echo "frontend: $FRONTEND_IMAGE" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "backend:  $BACKEND_IMAGE" | tee -a "$GITHUB_STEP_SUMMARY"
