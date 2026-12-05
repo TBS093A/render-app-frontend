@@ -49,11 +49,9 @@ CI runs them in `pre-merge` (`ui-e2e` job).
 
 ```shell
 docker build -t render-app-frontend:e2e .
-mkdir -p e2e/.data/postgres e2e/.data/minio    # stack data, git-ignored, owned by you
-XGPU_E2E_UID=$(id -u) XGPU_E2E_GID=$(id -g) \
-  docker compose -f e2e/compose.yml up -d      # XGPU_BACKEND_TAG picks the backend release
+docker compose -f e2e/compose.yml up -d        # XGPU_BACKEND_TAG picks the backend release
 cd e2e && npm ci && npx playwright install chromium && npx playwright test
-docker compose -f e2e/compose.yml down && rm -rf e2e/.data
+docker compose -f e2e/compose.yml down -v
 ```
 
 The tests use fresh users. They cancel their jobs and delete their nodes, so they can be

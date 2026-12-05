@@ -198,8 +198,6 @@ jobs:
       - name: start the stack (e2e/compose.yml - backend release from ghcr.io)
         run: |
           set -euo pipefail
-          mkdir -p e2e/.data/postgres e2e/.data/minio
-          export XGPU_E2E_UID=$(id -u) XGPU_E2E_GID=$(id -g)
           docker compose -f e2e/compose.yml up -d --quiet-pull
           for _ in $(seq 1 60); do
             curl -fsS -o /dev/null http://127.0.0.1:58080/api/openapi.json && exit 0
