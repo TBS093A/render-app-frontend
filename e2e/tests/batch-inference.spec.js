@@ -46,9 +46,9 @@ test('embeddings of a dataset with a model uploaded as a folder', async ({ page,
     await page.getByLabel('WORKLOAD').selectOption('batch-inference');
     const models = page.getByLabel('Ai Model Id');
     await models.selectOption(await models.locator('option', { hasText: 'minilm' }).getAttribute('value'));
-    const datasets = page.getByLabel('Dataset Id', { exact: true });
+    const datasets = page.getByLabel(/^Dataset Id\b/);
     await datasets.selectOption(await datasets.locator('option', { hasText: 'notes (2 files' }).getAttribute('value'));
-    await page.getByLabel('Task', { exact: true }).selectOption('embeddings');
+    await page.getByLabel(/^Task\b/).selectOption('embeddings');
     await page.click('form button[type="submit"]');
     const job = page.locator('.element-details');
     await expect(job).toContainText('Tasks (1)');
