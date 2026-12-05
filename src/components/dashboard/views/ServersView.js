@@ -1,0 +1,197 @@
+import React from 'react';
+import { API_PREFIX, SERVER_TYPES, WORKER_TYPES, servers } from '../../../services';
+import { useResource } from '../../../hooks/useResource';
+import { resources } from '../../../redux/resources';
+import { formatAgo, formatDate, formatGpu } from '../../../utils/format';
+import { rules, validator } from '../../../utils/validation';
+import { Field } from '../../forms/Field';
+import { Form, useForm } from '../../forms/Form';
+import { ResourceList } from '../../ResourceList';
+import { ShareWithGroup } from '../../ShareWithGroup';
+import { CopyButton, DetailRows, Message, Modal, StatusText, confirmed } from '../../ui';
+import { useSelection } from '../DashboardContext';
+import { deleteAction, useActionRunner, useModal, useCanManage } from '../common';
+
+const STATUS_POLL_MS = 15000;
+
+const options = (values) => values.map((value) => ({ value, label: value }));
+
+const validateServer = validator({
+    name: [rules.required],
+    tasks_limit: [rules.required, (value) => (Number(value) >= 1 ? null : 'At least 1')],
+});
+
+/** Create (no `server`) or edit one node. */
+function ServerForm({ server, onSaved }) {
+    const form = useForm(
+        {
+            name: server?.name || '',
+            type: server?.type || 'RENDER',
+            worker_type: server?.worker_type || 'MASTER',
+            description: server?.description || '',
+            is_shared: server?.is_shared || false,
+            tasks_limit: String(server?.tasks_limit ?? 1),
+        },
+        validateServer,
+    );
+    const { values } = form;
+
+    const save = async () => {
+        const body = {
+            name: values.name.trim(),
+            description: values.description,
+            is_shared: values.is_shared,
+            tasks_limit: Number(values.tasks_limit),
+        };
+        if (server) return onSaved(await servers.update(server.id, body));
+        return onSaved(
+            await servers.create({ ...body, type: values.type, worker_type: values.type === 'AI' ? values.worker_type : null }),
+        );
+    };
+
+    return (
+        <Form title={server ? 'EDIT NODE' : 'REGISTER GPU NODE'} onSubmit={save} submitLabel={server ? 'SAVE' : 'REGISTER'} disabled={!form.isValid}>
+            <Field {...form.field('name')} label="NAME" placeholder="rtx-01" />
+            {!server && <Field {...form.field('type')} label="TYPE" type="select" options={options(SERVER_TYPES)} />}
+            {!server && values.type === 'AI' && (
+                <Field {...form.field('worker_type')} label="WORKER TYPE" type="select" options={options(WORKER_TYPES)} />
+            )}
+            <Field {...form.field('description')} label="DESCRIPTION" />
+            <Field {...form.field('tasks_limit')} label="PARALLEL TASKS" type="number" min={1} step={1} help="Keep equal to XGPU_TASKS_LIMIT of the agent." />
+            <Field {...form.field('is_shared')} type="checkbox" label="Shared (other users' jobs may run on it)" />
+        </Form>
+    );
+}
+
+/** The agent token is in this answer only: say so, offer copy, show how to start the agent. */
+function TokenReveal({ server }) {
+    const backendUrl = `${window.location.origin}${API_PREFIX}`;
+    const env = [
+        `XGPU_BACKEND_URL=${backendUrl}`,
+        `XGPU_SERVER_TOKEN=${server.token}`,
+        `XGPU_TASKS_LIMIT=${server.tasks_limit}`,
+    ].join('\n');
+    const install = `sudo deploy/install.sh --backend ${backendUrl} --token ${server.token}`;
+
+    return (
+        <div className="form token-reveal">
+            <h2>AGENT TOKEN: {server.name}</h2>
+            <Message>
+                This token is shown only once. Copy it now: it cannot be displayed again. If it gets lost, rotate the
+                token - the old one stops working immediately.
+            </Message>
+            <pre className="code-block">{server.token}</pre>
+            <CopyButton text={server.token} label="Copy token" />
+
+            <h3>Start the agent on the GPU machine</h3>
+            <p>From a checkout of the xgpu node agent (render-app-scripts), install it as a service:</p>
+            <pre className="code-block">{install}</pre>
+            <CopyButton text={install} label="Copy command" />
+            <p>Or put these settings into /etc/xgpu-agent/agent.env (or the environment) and run xgpu-agent:</p>
+            <pre className="code-block">{env}</pre>
+            <CopyButton text={env} label="Copy settings" />
+            <p>The node turns ONLINE with its first heartbeat.</p>
+        </div>
+    );
+}
+
+const columns = [
+    { label: 'Name', value: (server) => server.name },
+    { label: 'Type', value: (server) => server.type },
+    { label: 'Status', value: (server) => server.status, render: (server) => <StatusText status={server.status} /> },
+    { label: 'GPU', value: (server) => formatGpu(server.gpu) },
+    { label: 'Last heartbeat', value: (server) => formatAgo(server.last_heartbeat_at) },
+];
+
+const ServersDashboard = () => {
+    const [selectedId, select] = useSelection();
+    const list = useResource(resources.servers, { selectedId, pollMs: STATUS_POLL_MS });
+    const { modal, open, close } = useModal();
+    const { notice, run } = useActionRunner();
+    const owns = useCanManage();
+
+    const rotate = run(async (server) => {
+        if (!confirmed(`Issue a new token for "${server.name}"? The running agent stops working until it gets the new one.`)) return;
+        open('token', await servers.rotateToken(server.id));
+    });
+
+    const actions = (server) =>
+        owns(server)
+            ? [
+                  { label: 'Edit', onClick: () => open('edit', server) },
+                  { label: 'Rotate token', onClick: rotate },
+                  { label: 'Share', onClick: () => open('share', server) },
+                  {
+                      label: 'Delete',
+                      className: 'delete-button',
+                      onClick: run(deleteAction(list, { label: 'Node', selectedId, select })),
+                  },
+              ]
+            : [];
+
+    const renderDetails = (server) => (
+        <>
+            <h3>GPU Node Details</h3>
+            <DetailRows
+                rows={[
+                    ['ID', server.id],
+                    ['Name', server.name],
+                    ['Description', server.description],
+                    ['Type', server.worker_type ? `${server.type} (${server.worker_type})` : server.type],
+                    ['Status', <StatusText status={server.status} />],
+                    ['Last heartbeat', `${formatAgo(server.last_heartbeat_at)} (${formatDate(server.last_heartbeat_at)})`],
+                    ['GPU', formatGpu(server.gpu)],
+                    ['RAM', server.ram],
+                    ['Capabilities', (server.capabilities || []).join(', ') || '-'],
+                    ['Site', server.site],
+                    ['Labels', server.labels ? JSON.stringify(server.labels) : '-'],
+                    ['Parallel tasks', server.tasks_limit],
+                    ['Shared', server.is_shared ? 'yes' : 'no'],
+                ]}
+            />
+        </>
+    );
+
+    return (
+        <>
+            <ResourceList
+                title="GPU Nodes"
+                resource={list}
+                notice={notice}
+                columns={columns}
+                actions={actions}
+                selectedId={selectedId}
+                onSelect={select}
+                renderDetails={renderDetails}
+                onCreate={() => open('create')}
+                createLabel="Register Node"
+                emptyText="No GPU nodes yet. Register one and start the agent on it."
+            />
+            {modal && (
+                <Modal onClose={close}>
+                    {modal.type === 'create' && (
+                        <ServerForm
+                            onSaved={(server) => {
+                                list.refresh();
+                                open('token', server);
+                            }}
+                        />
+                    )}
+                    {modal.type === 'edit' && (
+                        <ServerForm
+                            server={modal.item}
+                            onSaved={(server) => {
+                                list.upserted(server);
+                                close();
+                            }}
+                        />
+                    )}
+                    {modal.type === 'token' && <TokenReveal server={modal.item} />}
+                    {modal.type === 'share' && <ShareWithGroup kind="servers" objectId={modal.item.id} objectName={modal.item.name} />}
+                </Modal>
+            )}
+        </>
+    );
+};
+
+export default ServersDashboard;

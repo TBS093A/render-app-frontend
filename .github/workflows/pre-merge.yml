@@ -126,7 +126,8 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           set -uo pipefail
-          docker run -d --name frontend -p 8080:8080 "render-app-frontend:$SHA"
+          # nginx resolves the API upstream (default http://backend:9090) at start; no backend here
+          docker run -d --name frontend -p 8080:8080 --add-host backend:127.0.0.1 "render-app-frontend:$SHA"
           rc=1
           for _ in $(seq 1 15); do
             if curl -fsS -o /dev/null http://localhost:8080/healthz; then rc=0; break; fi

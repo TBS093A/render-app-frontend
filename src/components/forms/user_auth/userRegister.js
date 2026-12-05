@@ -1,160 +1,40 @@
-import React, { useState, useEffect, createRef } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { navigate } from 'gatsby';
-import { registerUser } from '../../../redux/asyncThunks/userAuthAsyncThunk';
-import { selectAuthError, selectAuthLoading } from '../../../redux/slices/userAuthSlice';
-import FormGenerator from '../formGenerator';
+import React from 'react';
+import { useDispatch } from 'react-redux';
+import { Link, navigate } from 'gatsby';
+import { register } from '../../../redux/authSlice';
+import { DASHBOARD_PATH, LOGIN_PAGE } from '../../../routes';
+import { rules, validator } from '../../../utils/validation';
+import { Field } from '../Field';
+import { Form, useForm } from '../Form';
 
+const validate = validator({
+    login: [rules.required],
+    email: [rules.required, rules.email],
+    password: [rules.required, rules.strongPassword],
+    confirm: [rules.sameAs('password', 'the password')],
+});
+
+/** Creates the account, signs in and opens the dashboard. */
 const UserRegister = () => {
     const dispatch = useDispatch();
-    const error = useSelector(selectAuthError);
-    const loading = useSelector(selectAuthLoading);
-    const [infoMessage, setInfoMessage] = useState('');
-    const [errorMessage, setErrorMessage] = useState('');
+    const form = useForm({ login: '', email: '', password: '', confirm: '' }, validate);
 
-    const usernameInput = createRef();
-    const emailInput = createRef();
-    const passwordInput = createRef();
-    const confirmPasswordInput = createRef();
-
-    const emailRegex = /^(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
-    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,24}$/;
-
-    const [usernameValidationInfo, setUsernameValidationInfo] = useState("Empty");
-    const [emailValidationInfo, setEmailValidationInfo] = useState("Empty");
-    const [passwordValidationInfo, setPasswordValidationInfo] = useState("Empty");
-    const [confirmPasswordValidationInfo, setConfirmPasswordValidationInfo] = useState("Empty");
-
-    const [password, setPassword] = useState("");
-    const [confirmPassword, setConfirmPassword] = useState("");
-    const [allowButtonAction, setAllowButtonAction] = useState(false);
-
-    const usernameValidation = (event) => {
-        if (event.target.value === "") {
-            setUsernameValidationInfo("Login jest wymagany");
-        } else {
-            setUsernameValidationInfo("Success");
-        }
-    };
-
-    const emailValidation = (event) => {
-        if (event.target.value === "") {
-            setEmailValidationInfo("Email jest wymagany");
-        } else if (!emailRegex.test(event.target.value)) {
-            setEmailValidationInfo("Nieprawidłowy format emaila");
-        } else {
-            setEmailValidationInfo("Success");
-        }
-    };
-
-    const passwordValidation = (event) => {
-        setPassword(event.target.value);
-
-        if (event.target.value === "") {
-            setPasswordValidationInfo("Hasło jest wymagane");
-        } else if (!passwordRegex.test(event.target.value)) {
-            setPasswordValidationInfo("Hasło musi zawierać:\n - Minimum 8 znaków\n - Maksimum 24 znaki\n - Minimum jedną wielką literę\n - Minimum jedną małą literę\n - Minimum jedną cyfrę\n - Minimum jeden znak specjalny");
-        } else {
-            setPasswordValidationInfo("Success");
-        }
-
-        if (event.target.value !== confirmPassword) {
-            setConfirmPasswordValidationInfo("Hasła nie są identyczne");
-        } else {
-            setConfirmPasswordValidationInfo("Success");
-        }
-    };
-
-    const confirmPasswordValidation = (event) => {
-        setConfirmPassword(event.target.value);
-
-        if (event.target.value !== password) {
-            setConfirmPasswordValidationInfo("Hasła nie są identyczne");
-        } else {
-            setConfirmPasswordValidationInfo("Success");
-        }
-    };
-
-    useEffect(() => {
-        setAllowButtonAction(
-            usernameValidationInfo === "Success" &&
-            emailValidationInfo === "Success" &&
-            passwordValidationInfo === "Success" &&
-            confirmPasswordValidationInfo === "Success"
-        );
-    }, [
-        usernameValidationInfo,
-        emailValidationInfo,
-        passwordValidationInfo,
-        confirmPasswordValidationInfo
-    ]);
-
-
-    const inputList = [
-        {
-            type: 'info',
-            action: 'Register',
-            endpoint: 'auth',
-            button_value: loading ? 'REJESTRACJA...' : 'ZAREJESTRUJ',
-            allowButtonAction: allowButtonAction
-        },
-        {
-            type: 'text',
-            name: 'LOGIN',
-            ref: usernameInput,
-            onChange: usernameValidation,
-            validationInfo: usernameValidationInfo
-        },
-        {
-            type: 'text',
-            name: 'EMAIL',
-            ref: emailInput,
-            onChange: emailValidation,
-            validationInfo: emailValidationInfo
-        },
-        {
-            type: 'password',
-            name: 'HASŁO',
-            ref: passwordInput,
-            onChange: passwordValidation,
-            validationInfo: passwordValidationInfo
-        },
-        {
-            type: 'password',
-            name: 'POTWIERDŹ HASŁO',
-            ref: confirmPasswordInput,
-            onChange: confirmPasswordValidation,
-            validationInfo: confirmPasswordValidationInfo
-        }
-    ];
-
-    const register = async (formData) => {
-        try {
-            const userData = {
-                username: formData.LOGIN,
-                email: formData.EMAIL,
-                password: formData.HASŁO
-            };
-
-            await dispatch(registerUser(userData)).unwrap();
-            setInfoMessage("Rejestracja zakończona sukcesem!");
-            navigate('/dashboard');
-        } catch (error) {
-            setErrorMessage("Wystąpił błąd podczas rejestracji (" + error.massage + ")");
-        }
+    const submit = async () => {
+        const { login, email, password } = form.values;
+        await dispatch(register({ login: login.trim(), email: email.trim(), password })).unwrap();
+        navigate(DASHBOARD_PATH);
     };
 
     return (
-        <div className='form-container'>
-            <FormGenerator
-                inputList={inputList}
-                action={register}
-            />
-            <div className='form_info'>
-                {infoMessage && <div className="success-message">{infoMessage}</div>}
-                {errorMessage && <div className="error-message">{errorMessage}</div>}
-            </div>
-        </div>
+        <Form title="SIGN UP" onSubmit={submit} submitLabel="CREATE ACCOUNT" disabled={!form.isValid}>
+            <Field {...form.field('login')} label="LOGIN" autoComplete="username" />
+            <Field {...form.field('email')} label="E-MAIL" type="email" autoComplete="email" />
+            <Field {...form.field('password')} label="PASSWORD" type="password" autoComplete="new-password" />
+            <Field {...form.field('confirm')} label="CONFIRM PASSWORD" type="password" autoComplete="new-password" />
+            <p className="form-link">
+                Have an account? <Link to={LOGIN_PAGE}>Log in</Link>
+            </p>
+        </Form>
     );
 };
 
