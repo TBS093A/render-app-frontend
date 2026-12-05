@@ -24,4 +24,8 @@ export const jobs = {
 
     /** { url }: presigned link to the full log of a finished attempt (404 until the node uploaded it). */
     attemptLog: (id, attemptId) => client.get(`${resource.itemPath(id)}/attempts/${attemptId}/log`).then(data),
+
+    /** Page of the files the job produced: { total_count, items: [{ name, url }] } (404: none kept). */
+    outputs: (id, { page = 1, limit = 20, folder = '' } = {}) =>
+        client.get(`${resource.itemPath(id)}/outputs`, { params: { page, limit, folder } }).then(data),
 };
