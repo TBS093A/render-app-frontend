@@ -19,7 +19,13 @@ FROM nginxinc/nginx-unprivileged:1.29-alpine
 USER root
 RUN apk upgrade --no-cache
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# /api/ is proxied to the backend; the image's entrypoint renders the template into
+# /etc/nginx/conf.d at start (the chart mounts an emptyDir there, the root fs is read-only).
+# Only XGPU_* variables are substituted, so $uri & co. stay nginx variables.
+ENV XGPU_BACKEND_UPSTREAM=http://backend:9090 \
+    NGINX_ENVSUBST_FILTER=XGPU_
+RUN rm -f /etc/nginx/conf.d/default.conf
+COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/public /usr/share/nginx/html
 
 USER nginx
