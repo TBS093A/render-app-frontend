@@ -9,6 +9,7 @@ export const SHARE_KINDS = {
     aiModels: 'ai-models',
     servers: 'servers',
     renders: 'renders',
+    datasets: 'datasets',
     jobs: 'jobs',
 };
 
@@ -18,6 +19,7 @@ export const GROUP_SHARED_LISTS = [
     { kind: 'aiModels', field: 'ai_models', idField: 'model_id', label: 'AI models' },
     { kind: 'servers', field: 'servers', idField: 'server_id', label: 'Servers' },
     { kind: 'renders', field: 'renders', idField: 'render_id', label: 'Renders' },
+    { kind: 'datasets', field: 'datasets', idField: 'dataset_id', label: 'Datasets' },
     { kind: 'jobs', field: 'jobs', idField: 'job_id', label: 'Jobs' },
 ];
 

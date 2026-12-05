@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { isCheckTask, isJobFinished, jobs, pipelines } from '../../../../services';
 import { useJobLive } from '../../../../hooks/useJobLive';
 import { formatDate, formatPercent, shortId } from '../../../../utils/format';
+import { FileListing } from '../../../FileListing';
 import { DetailRows, Message, ProgressBar, StatusText, errorText } from '../../../ui';
 import { useDashboard } from '../../DashboardContext';
 
@@ -81,11 +82,11 @@ function TaskRow({ jobId, task, checked }) {
     );
 }
 
-/** Result of a finished job: a link to the render, other values as they are. */
+/** Result of a finished job: links to the render or dataset it made, other values as they are. */
 function JobResult({ result }) {
     const { open } = useDashboard();
     if (!result) return null;
-    const { render_id: renderId, ...rest } = result;
+    const { render_id: renderId, dataset_id: datasetId, ...rest } = result;
     return (
         <>
             {renderId != null && (
@@ -93,56 +94,21 @@ function JobResult({ result }) {
                     <i className="fas fa-image" /> Open render #{renderId}
                 </button>
             )}
+            {datasetId != null && (
+                <button className="update-button" onClick={() => open('datasets', datasetId)}>
+                    <i className="fas fa-database" /> Open dataset #{datasetId}
+                </button>
+            )}
             {Object.keys(rest).length > 0 && <pre className="code-block">{JSON.stringify(rest, null, 2)}</pre>}
         </>
     );
 }
 
-const OUTPUTS_PER_PAGE = 20;
-
-/** Files a finished job produced (images, labels, video...), a page at a time, with download links. */
+/** Files a finished job produced (images, labels, video...), with download links. A 404 means the
+ * workload keeps no files of its own: nothing is shown. */
 function JobOutputs({ jobId }) {
-    const [page, setPage] = useState(1);
-    const [files, setFiles] = useState(null);
-    const [error, setError] = useState(null);
-
-    useEffect(() => {
-        jobs.outputs(jobId, { page, limit: OUTPUTS_PER_PAGE }).then(setFiles, (err) =>
-            // 404: this workload keeps no files of its own (nothing to show)
-            err?.response?.status === 404 ? setFiles({ total_count: 0, items: [] }) : setError(err),
-        );
-    }, [jobId, page]);
-
-    if (error) return <Message>{errorText(error)}</Message>;
-    if (!files || files.total_count === 0) return null;
-    const pages = Math.ceil(files.total_count / OUTPUTS_PER_PAGE);
-    return (
-        <>
-            <h3>Files ({files.total_count})</h3>
-            <ul className="output-files">
-                {files.items.map((file) => (
-                    <li key={file.name}>
-                        <a className="link-button" href={file.url} target="_blank" rel="noreferrer">
-                            {file.name}
-                        </a>
-                    </li>
-                ))}
-            </ul>
-            {pages > 1 && (
-                <div className="action-buttons">
-                    <button className="link-button" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                        Previous
-                    </button>
-                    <span>
-                        {page} / {pages}
-                    </span>
-                    <button className="link-button" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-                        Next
-                    </button>
-                </div>
-            )}
-        </>
-    );
+    const load = useCallback((page) => jobs.outputs(jobId, page), [jobId]);
+    return <FileListing load={load} />;
 }
 
 const PIPELINE_POLL_MS = 5000;

@@ -4,6 +4,7 @@ export { auth } from './auth';
 export { users } from './users';
 export { models3d } from './models3d';
 export { aiModels } from './aiModels';
+export { datasets } from './datasets';
 export { renders } from './renders';
 export { servers, SERVER_TYPES, WORKER_TYPES } from './servers';
 export { jobs, JOB_STATUSES, isJobFinished } from './jobs';
