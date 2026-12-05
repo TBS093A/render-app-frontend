@@ -1,48 +1,34 @@
-<p align="center">
-  <a href="https://www.gatsbyjs.com/?utm_source=starter&utm_medium=readme&utm_campaign=minimal-starter">
-    <img alt="Gatsby" src="https://www.gatsbyjs.com/Gatsby-Monogram.svg" width="60" />
-  </a>
-</p>
-<h1 align="center">
-  Gatsby minimal starter
-</h1>
+# xgpu frontend
 
-## 🚀 Quick start
+Gatsby 5 + React 18 + Redux Toolkit dashboard for the xgpu backend (API v2): 3D/AI models,
+GPU nodes, jobs with live progress, renders and groups.
 
-1.  **Create a Gatsby site.**
+## Backend API
 
-    Use the Gatsby CLI to create a new site, specifying the minimal starter.
+The app always calls the backend under the relative `/api` prefix, so one build works everywhere:
 
-    ```shell
-    # create a new Gatsby site using the minimal starter
-    npm init gatsby
-    ```
+| where              | who proxies `/api/*` → backend                                    |
+|--------------------|-------------------------------------------------------------------|
+| `npm run develop`  | `developMiddleware` in `gatsby-config.js` (`XGPU_BACKEND_UPSTREAM`, default `http://localhost:9090`) |
+| container / Helm   | nginx, `nginx/default.conf.template` (`XGPU_BACKEND_UPSTREAM`, default `http://backend:9090`) |
 
-2.  **Start developing.**
+Live job events use a WebSocket on `/api/jobs/{id}/events?token=…`; both proxies forward the upgrade.
+Files never go through the backend: it hands out presigned MinIO/S3 URLs that the browser uses directly,
+so the storage endpoint must be reachable from the browser.
 
-    Navigate into your new site’s directory and start it up.
+## Layout
 
-    ```shell
-    cd my-gatsby-site/
-    npm run develop
-    ```
+- `src/services/` – one module per backend resource on a shared HTTP client (`client.js`, `resource.js`).
+  Not `src/api/`: Gatsby would build files there as serverless functions.
+- `src/redux/` – `createResourceSlice` gives every paged resource the same slice and thunks.
+- `src/components/dashboard/views/` – one view per menu entry; forms in `src/components/forms/`.
 
-3.  **Open the code and start customizing!**
+## Run
 
-    Your site is now running at http://localhost:8000!
-
-    Edit `src/pages/index.js` to see your site update in real-time!
-
-4.  **Learn more**
-
-    - [Documentation](https://www.gatsbyjs.com/docs/?utm_source=starter&utm_medium=readme&utm_campaign=minimal-starter)
-
-    - [Tutorials](https://www.gatsbyjs.com/tutorial/?utm_source=starter&utm_medium=readme&utm_campaign=minimal-starter)
-
-    - [Guides](https://www.gatsbyjs.com/tutorial/?utm_source=starter&utm_medium=readme&utm_campaign=minimal-starter)
-
-    - [API Reference](https://www.gatsbyjs.com/docs/api-reference/?utm_source=starter&utm_medium=readme&utm_campaign=minimal-starter)
-
-    - [Plugin Library](https://www.gatsbyjs.com/plugins?utm_source=starter&utm_medium=readme&utm_campaign=minimal-starter)
-
-    - [Cheat Sheet](https://www.gatsbyjs.com/docs/cheat-sheet/?utm_source=starter&utm_medium=readme&utm_campaign=minimal-starter)
+```shell
+npm ci
+XGPU_BACKEND_UPSTREAM=http://localhost:9090 npm run develop   # http://localhost:8000
+npm run build                                                # static site in public/
+docker build -t render-app-frontend .
+docker run -p 8080:8080 -e XGPU_BACKEND_UPSTREAM=http://host.docker.internal:9090 render-app-frontend
+```

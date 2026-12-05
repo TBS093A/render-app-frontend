@@ -1,142 +1,99 @@
-import React, { useState, useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import React from 'react';
+import { useDispatch } from 'react-redux';
 import { navigate } from 'gatsby';
-import { logoutUser, checkAuth } from '../redux/asyncThunks/userAuthAsyncThunk';
-import { selectIsAuthenticated, selectUserPermissions } from '../redux/slices/userAuthSlice';
+
+import '../styles/general.scss';
 
 import NavBarComponent from '../components/navbar.js';
 import FootComponent from '../components/foot.js';
-import AIModelsDashboard from './dashboards/ai.models.js';
-import AITasksDashboard from './dashboards/ai.tasks.js';
-import RendersDashboard from './dashboards/renders.js';
-import ServersDashboard from './dashboards/servers.js';
-import UserSettingsDashboard from './dashboards/user.js';
-import ThreeDModelsDashboard from './dashboards/3d-models.js';
+import RequireAuth from '../components/RequireAuth';
+import { DashboardProvider, useDashboard } from '../components/dashboard/DashboardContext';
+import ServersDashboard from '../components/dashboard/views/ServersView';
+import ThreeDModelsDashboard from '../components/dashboard/views/Models3dView';
+import RendersDashboard from '../components/dashboard/views/RendersView';
+import JobsDashboard from '../components/dashboard/views/jobs/JobsView';
+import AIModelsDashboard from '../components/dashboard/views/AiModelsView';
+import GroupsDashboard from '../components/dashboard/views/GroupsView';
+import UserSettingsDashboard from '../components/dashboard/views/UserSettingsView';
+import { logout } from '../redux/authSlice';
+import { LOGIN_PAGE } from '../routes';
 
-const DashboardPage = () => {
+const ICON_SIZE = 'fa-2x';
+const DEFAULT_VIEW = '3d-models';
+
+// The menu and the views in one table: view key (URL ?view=), icon, label, component.
+const MENU = [
+    { section: 'Servers', items: [{ view: 'servers', icon: 'fa-server', label: 'GPU Nodes', component: ServersDashboard }] },
+    {
+        section: '3D Stuff',
+        items: [
+            { view: '3d-models', icon: 'fa-cube', label: '3D Models', component: ThreeDModelsDashboard },
+            { view: 'jobs', icon: 'fa-tasks', label: 'Jobs', component: JobsDashboard },
+            { view: 'renders', icon: 'fa-paint-brush', label: '3D Rendering', component: RendersDashboard },
+        ],
+    },
+    { section: 'AI Stuff', items: [{ view: 'ai-models', icon: 'fa-robot', label: 'AI Models', component: AIModelsDashboard }] },
+    {
+        section: 'User',
+        items: [
+            { view: 'groups', icon: 'fa-users', label: 'Groups', component: GroupsDashboard },
+            { view: 'settings', icon: 'fa-user-cog', label: 'Settings', component: UserSettingsDashboard },
+        ],
+    },
+];
+
+const VIEWS = Object.fromEntries(MENU.flatMap(({ items }) => items).map((item) => [item.view, item.component]));
+
+function Dashboard() {
     const dispatch = useDispatch();
-    const isAuthenticated = useSelector(selectIsAuthenticated);
-    const permissions = useSelector(selectUserPermissions);
-    
-    const icons_size = "fa-2x";
-    const [activeComponent, setActiveComponent] = useState('3d-models');
-
-    useEffect(() => {
-        if (!isAuthenticated) {
-            dispatch(checkAuth())
-                .unwrap()
-                .catch(() => {
-                    navigate('/auth/login');
-                });
-        }
-    }, [dispatch, isAuthenticated]);
-
-    const handleNavigation = (path) => {
-        setActiveComponent(path);
-    };
-
-    const isActive = (path) => {
-        return activeComponent === path;
-    };
+    const { view, open } = useDashboard();
+    const View = VIEWS[view] || VIEWS[DEFAULT_VIEW];
 
     const handleLogout = async () => {
-        try {
-            await dispatch(logoutUser()).unwrap();
-            navigate('/auth/login');
-        } catch (error) {
-            console.error('Błąd podczas wylogowywania:', error);
-        }
-    };
-
-    const renderContent = () => {
-        switch (activeComponent) {
-            case 'ai-models':
-                return <AIModelsDashboard />;
-            case 'ai-tasks':
-                return <AITasksDashboard />;
-            case 'renders':
-                return <RendersDashboard />;
-            case 'servers':
-                return <ServersDashboard />;
-            case 'settings':
-                return <UserSettingsDashboard />;
-            case '3d-models':
-            default:
-                return <ThreeDModelsDashboard />;
-        }
+        await dispatch(logout());
+        navigate(LOGIN_PAGE);
     };
 
     return (
-        <>
-            <NavBarComponent />
-            <div className="dashboard-container" style={{"display": "flex"}}>   
-                <main className="dashboard-content">
-                    {renderContent()}
-                </main>
-                <main className="large-menu-content">
-                    <p>Servers</p>
-                    <ol>
-                        <li 
-                            className={isActive('servers') ? 'active' : ''}
-                            onClick={() => handleNavigation('servers')}
-                        >
-                            <i className={"fas " + icons_size + " fa-server"}></i>
-                            <p>GPU Instances</p>
-                        </li>
-                    </ol>
-                    <p>3D Stuff</p>
-                    <ol>
-                        <li 
-                            className={isActive('3d-models') ? 'active' : ''}
-                            onClick={() => handleNavigation('3d-models')}
-                        >
-                            <i className={"fas " + icons_size + " fa-cube"}></i>
-                            <p>3D Models</p>
-                        </li>
-                        <li 
-                            className={isActive('renders') ? 'active' : ''}
-                            onClick={() => handleNavigation('renders')}
-                        >
-                            <i className={"fas " + icons_size + " fa-paint-brush"}></i>
-                            <p>3D Rendering</p>
-                        </li>
-                    </ol>
-                    <p>AI Stuff</p>
-                    <ol>
-                        <li 
-                            className={isActive('ai-models') ? 'active' : ''}
-                            onClick={() => handleNavigation('ai-models')}
-                        >
-                            <i className={"fas " + icons_size + " fa-robot"}></i>
-                            <p>AI Models</p>
-                        </li>
-                        <li 
-                            className={isActive('ai-tasks') ? 'active' : ''}
-                            onClick={() => handleNavigation('ai-tasks')}
-                        >
-                            <i className={"fas " + icons_size + " fa-microchip"}></i>
-                            <p>AI Training</p>
-                        </li>
-                    </ol>
-                    <p>User</p>
-                    <ol>
-                        <li 
-                            className={isActive('settings') ? 'active' : ''}
-                            onClick={() => handleNavigation('settings')}
-                        >
-                            <i className={"fas " + icons_size + " fa-user-cog"}></i>
-                            <p>Settings</p>
-                        </li>
-                        <li onClick={handleLogout}>
-                            <i className={"fas " + icons_size + " fa-sign-out-alt"}></i>
-                            <p>Log Out</p>
-                        </li>
-                    </ol>
-                </main>
-            </div>
-            <FootComponent />
-        </>
+        <div className="dashboard-container" style={{ display: 'flex' }}>
+            <main className="dashboard-content">
+                <View key={view} />
+            </main>
+            <main className="large-menu-content">
+                {MENU.map(({ section, items }) => (
+                    <React.Fragment key={section}>
+                        <p>{section}</p>
+                        <ol>
+                            {items.map((item) => (
+                                <li key={item.view} className={item.view === view ? 'active' : ''} onClick={() => open(item.view)}>
+                                    <i className={`fas ${ICON_SIZE} ${item.icon}`}></i>
+                                    <p>{item.label}</p>
+                                </li>
+                            ))}
+                            {section === 'User' && (
+                                <li onClick={handleLogout}>
+                                    <i className={`fas ${ICON_SIZE} fa-sign-out-alt`}></i>
+                                    <p>Log Out</p>
+                                </li>
+                            )}
+                        </ol>
+                    </React.Fragment>
+                ))}
+            </main>
+        </div>
     );
-};
+}
+
+const DashboardPage = ({ location }) => (
+    <>
+        <NavBarComponent />
+        <RequireAuth>
+            <DashboardProvider location={location} defaultView={DEFAULT_VIEW}>
+                <Dashboard />
+            </DashboardProvider>
+        </RequireAuth>
+        <FootComponent />
+    </>
+);
 
 export default DashboardPage;
