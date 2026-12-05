@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { isJobFinished, jobs, pipelines } from '../../../../services';
+import { isCheckTask, isJobFinished, jobs, pipelines } from '../../../../services';
 import { useJobLive } from '../../../../hooks/useJobLive';
 import { formatDate, formatPercent, shortId } from '../../../../utils/format';
 import { DetailRows, Message, ProgressBar, StatusText, errorText } from '../../../ui';
@@ -36,15 +36,36 @@ function FullLog({ jobId, task }) {
     );
 }
 
-function TaskRow({ jobId, task }) {
+// What a task's verification means for its result (see the backend's xgpu.verification).
+const VERIFICATION_LABELS = {
+    PENDING: 'being checked on another node',
+    PASSED: 'confirmed by another node',
+    FAILED: 'rejected by another node',
+    INCONCLUSIVE: 'check inconclusive',
+    SKIPPED: 'not checked',
+};
+
+function Verification({ task }) {
+    if (!task.verification) return null;
     return (
-        <div className="task-row">
+        <>
+            {' '}
+            - result: <StatusText status={task.verification} /> <span className="task-spec">{VERIFICATION_LABELS[task.verification]}</span>
+        </>
+    );
+}
+
+function TaskRow({ jobId, task, checked }) {
+    return (
+        <div className={`task-row${checked ? ' check-task' : ''}`}>
             <div className="task-info">
                 <div className="task-name">
-                    Task #{task.index} <span className="task-spec">{describeSpec(task.spec)}</span>
+                    {checked ? `Check of task #${checked.index}` : `Task #${task.index}`}{' '}
+                    <span className="task-spec">{describeSpec(task.spec)}</span>
                 </div>
                 <div className="task-status">
                     <StatusText status={task.status} /> - attempts: {task.attempts}
+                    <Verification task={task} />
                 </div>
                 <div className="task-progress">
                     <div className="progress-bar">
@@ -166,10 +187,15 @@ export function JobDetails({ jobId, onCancel, onChange }) {
                 <JobResult result={job.result} />
             </div>
             {job.pipeline_id && <PipelineSteps pipelineId={job.pipeline_id} jobId={job.id} jobStatus={job.status} />}
-            <h3>Tasks ({job.tasks.length})</h3>
-            {job.tasks.map((task) => (
-                <TaskRow key={task.id} jobId={job.id} task={task} />
-            ))}
+            <h3>Tasks ({job.tasks.filter((task) => !isCheckTask(task)).length})</h3>
+            {job.tasks
+                .filter((task) => !isCheckTask(task))
+                .flatMap((task) => [
+                    <TaskRow key={task.id} jobId={job.id} task={task} />,
+                    ...job.tasks
+                        .filter((check) => check.verifies_task_id === task.id)
+                        .map((check) => <TaskRow key={check.id} jobId={job.id} task={check} checked={task} />),
+                ])}
         </>
     );
 }

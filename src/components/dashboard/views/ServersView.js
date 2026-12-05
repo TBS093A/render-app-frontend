@@ -2,7 +2,7 @@ import React from 'react';
 import { API_PREFIX, SERVER_TYPES, WORKER_TYPES, servers } from '../../../services';
 import { useResource } from '../../../hooks/useResource';
 import { resources } from '../../../redux/resources';
-import { formatAgo, formatDate, formatGpu } from '../../../utils/format';
+import { formatAgo, formatDate, formatGpu, formatPercent, formatReputation } from '../../../utils/format';
 import { rules, validator } from '../../../utils/validation';
 import { Field } from '../../forms/Field';
 import { Form, useForm } from '../../forms/Form';
@@ -100,6 +100,7 @@ const columns = [
     { label: 'Type', value: (server) => server.type },
     { label: 'Status', value: (server) => server.status, render: (server) => <StatusText status={server.status} /> },
     { label: 'GPU', value: (server) => formatGpu(server.gpu) },
+    { label: 'Reputation', value: (server) => formatPercent(server.reputation ?? 0.5) },
     { label: 'Last heartbeat', value: (server) => formatAgo(server.last_heartbeat_at) },
 ];
 
@@ -147,6 +148,7 @@ const ServersDashboard = () => {
                     ['Labels', server.labels ? JSON.stringify(server.labels) : '-'],
                     ['Parallel tasks', server.tasks_limit],
                     ['Shared', server.is_shared ? 'yes' : 'no'],
+                    ['Reputation', formatReputation(server)],
                 ]}
             />
         </>

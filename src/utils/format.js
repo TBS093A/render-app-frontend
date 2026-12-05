@@ -45,7 +45,20 @@ const STATUS_CLASSES = {
     SUCCEEDED: 'completed',
     FAILED: 'failed',
     CANCELLED: 'cancelled',
+    // attempts and result verification
+    REJECTED: 'failed',
+    PASSED: 'completed',
+    INCONCLUSIVE: 'cancelled',
+    SKIPPED: 'inactive',
 };
+
+/** A node's reputation (0..1, from checks of its results on other nodes) with its record. */
+export function formatReputation(server) {
+    const passed = server.checks_passed || 0;
+    const failed = server.checks_failed || 0;
+    const record = passed + failed ? `${passed} passed, ${failed} failed` : 'not checked yet';
+    return `${formatPercent(server.reputation ?? 0.5)} (${record})`;
+}
 
 export const statusClass = (status) => STATUS_CLASSES[status] || 'inactive';
 
