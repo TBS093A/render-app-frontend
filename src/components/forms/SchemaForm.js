@@ -6,6 +6,9 @@ import { Field } from './Field';
 
 const refName = (ref) => ref.split('/').pop();
 
+/** "frame_start" -> "Frame Start", the way pydantic titles plain fields. */
+const humanize = (name) => name.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
 /** Inline $ref / single allOf and unwrap Optional[...] (anyOf with a null branch). */
 function resolve(property, defs) {
     const { $ref, allOf, anyOf, ...own } = property;
@@ -36,7 +39,8 @@ export function schemaFields(schema) {
         const property = resolve(raw, defs);
         return {
             name,
-            label: property.title || name,
+            // a $ref field takes its title from the referenced type ("RenderEngine"): prefer the field's own
+            label: raw.title || humanize(name),
             description: property.description,
             kind: kindOf(property),
             integer: property.type === 'integer',

@@ -26,6 +26,41 @@ $border-color: $first-color;
 $input-background: #222;
 $font-family-default: neue-haas-unica, sans-serif;
 
+// Filled button with readable text: one rule for every coloured action button.
+@mixin filled-button($background, $text: white) {
+    background-color: $background;
+    color: $text;
+
+    &:hover {
+        background-color: darken($background, 8%);
+    }
+
+    &:disabled {
+        background-color: desaturate($background, 40%);
+        cursor: not-allowed;
+    }
+}
+
+// Native <select> in the dark theme (pagination size, list filters).
+@mixin dark-select {
+    padding: 5px 10px;
+    background: $background-color;
+    color: $title-color;
+    border: 1px solid $border-color;
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:focus {
+        outline: none;
+        border-color: $first-color;
+    }
+
+    option {
+        background: $background-color;
+        color: $title-color;
+    }
+}
+
 // sizes
 
 $navbar-height: 110px;
@@ -199,11 +234,6 @@ body, html {
           color: $title-color;
       }
 
-      .span-first-color {
-          color: $first-color;
-      }
-
-
       button {
           margin-top: 35px;
           margin-bottom: 35px;
@@ -283,17 +313,8 @@ body, html {
                     transition: background-color 0.2s;
 
                     &.refresh-button {
-                        background-color: $secondary-color;
-                        color: white;
-
-                        &:hover {
-                            background-color: darken($secondary-color, 10%);
-                        }
-
-                        &:disabled {
-                            background-color: lighten($secondary-color, 20%);
-                            cursor: not-allowed;
-                        }
+                        @include filled-button($third-color, $title-color);
+                        border: 1px solid $border-color;
                     }
 
                     &.create-button {
@@ -359,71 +380,9 @@ body, html {
           align-items: center;
                     gap: 10px;
 
-                    .progress-bar {
+                    // look comes from the global .progress-bar / .status-text / .completed-text
+                    .progress-bar, .status-text, .completed-text {
                         width: 100%;
-                        height: 8px;
-                        background-color: rgba($subtitle-color, 0.1);
-                        border-radius: 4px;
-                        overflow: visible;
-                        position: relative;
-
-                        .progress-fill {
-                            height: 100%;
-                            border-radius: 4px;
-                            background-color: $first-color;
-                            transition: width 0.3s ease;
-                        }
-
-                        .progress-text {
-                            position: absolute;
-                            top: 50%;
-                            left: 50%;
-                            transform: translate(-50%, -50%);
-                            color: $subtitle-color;
-                            font-size: 12px;
-                            font-weight: 500;
-                            text-shadow: 0 0 2px rgba(0, 0, 0, 0.5);
-                        }
-                    }
-
-                    .completed-text {
-                        color: $first-color;
-                        font-weight: 700;
-                        text-align: center;
-                        width: 100%;
-                    }
-
-                    .status-text {
-                        font-weight: 700;
-                        width: 100%;
-
-                        &.active {
-                            color: $success-color;
-                        }
-
-                        &.inactive {
-                            color: $subtitle-color;
-                        }
-
-                        &.in-progress {
-                            color: $in-progress-color;
-                        }
-
-                        &.queued {
-                            color: $queued-color;
-                        }
-
-                        &.completed {
-                            color: $success-color;
-                        }
-
-                        &.failed {
-                            color: $error-color;
-                        }
-
-                        &.cancelled {
-                            color: $subtitle-color;
-                        }
                     }
                 }
 
@@ -441,26 +400,11 @@ body, html {
                         transition: background-color 0.2s;
 
                         &.update-button {
-                            background-color: $secondary-color;
-                            color: white;
-
-                            &:hover {
-                                background-color: darken($secondary-color, 10%);
-                            }
+                            @include filled-button($first-color);
                         }
 
                         &.delete-button {
-                            background-color: $error-color;
-                            color: white;
-
-                            &:hover {
-                                background-color: darken($error-color, 10%);
-                            }
-
-                            &:disabled {
-                                background-color: lighten($error-color, 20%);
-                                cursor: not-allowed;
-                            }
+                            @include filled-button($error-color);
                         }
                     }
                 }
@@ -486,25 +430,6 @@ body, html {
                     color: $title-color;
                 }
 
-                .detail-row {
-                    display: flex;
-                    justify-content: space-between;
-                    padding: 8px 0;
-                    border-bottom: 1px solid rgba($subtitle-color, 0.1);
-
-                    &:last-child {
-                        border-bottom: none;
-                    }
-
-                    .detail-label {
-                        font-weight: 600;
-                        color: $title-color;
-                    }
-
-                    .detail-value {
-                        color: $subtitle-color;
-                    }
-                }
             }
         }
 
@@ -526,22 +451,7 @@ body, html {
                 }
 
                 select {
-                    padding: 5px 10px;
-                    background: $background-color;
-                    color: $title-color;
-                    border: 1px solid $border-color;
-                    border-radius: 4px;
-                    cursor: pointer;
-
-                    &:focus {
-                        outline: none;
-                        border-color: $first-color;
-                    }
-
-                    option {
-                        background: $background-color;
-                        color: $title-color;
-                    }
+                    @include dark-select;
                 }
             }
 
@@ -578,160 +488,6 @@ body, html {
         }
     }
 
-    .list-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 15px;
-        background-color: white;
-        border-radius: 4px;
-          margin-bottom: 10px;
-        cursor: pointer;
-        transition: all 0.2s;
-
-        &:hover {
-            background-color: rgba($background-color, 0.05);
-        }
-
-          .item-info {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-
-            .item-name {
-                font-weight: 600;
-                color: $title-color;
-            }
-
-            .item-type {
-                color: $subtitle-color;
-                font-size: 0.9em;
-            }
-
-            .item-status {
-                display: inline-block;
-                padding: 4px 8px;
-                border-radius: 4px;
-                font-size: 0.8em;
-                font-weight: 500;
-
-                &.active {
-                    background-color: rgba($success-color, 0.1);
-                    color: $success-color;
-                }
-
-                &.inactive {
-                    background-color: rgba($subtitle-color, 0.1);
-                    color: $subtitle-color;
-                }
-
-                &.in-progress {
-                    background-color: rgba($in-progress-color, 0.1);
-                    color: $in-progress-color;
-                }
-
-                &.queued {
-                    background-color: rgba($queued-color, 0.1);
-                    color: $queued-color;
-                }
-
-                &.completed {
-                    background-color: rgba($success-color, 0.1);
-                    color: $success-color;
-                }
-
-                &.failed {
-                    background-color: rgba($error-color, 0.1);
-                    color: $error-color;
-                }
-
-                &.cancelled {
-                    background-color: rgba($subtitle-color, 0.1);
-                    color: $subtitle-color;
-                }
-            }
-
-            .item-progress {
-                display: flex;
-                align-items: center;
-                gap: 10px;
-
-                .progress-bar {
-      width: 100%;
-                    height: 8px;
-                    background-color: rgba($subtitle-color, 0.1);
-                    border-radius: 4px;
-                    overflow: visible;
-                    position: relative;
-
-                    .progress-fill {
-                        height: 100%;
-                        background-color: $first-color;
-                        transition: width 0.3s ease;
-                    }
-
-                    .progress-text {
-                        position: absolute;
-                        top: 50%;
-                        left: 50%;
-                        transform: translate(-50%, -50%);
-                        color: $subtitle-color;
-                        font-size: 12px;
-                        font-weight: 500;
-                        text-shadow: 0 0 2px rgba(0, 0, 0, 0.5);
-                    }
-                }
-
-                .completed-text {
-                    color: $first-color;
-                    font-weight: 500;
-                }
-
-                span {
-                    font-size: 0.9em;
-                    color: $subtitle-color;
-                }
-            }
-        }
-
-        .item-details {
-            color: $subtitle-color;
-            font-size: 0.9em;
-        }
-    }
-
-    .details-panel {
-        margin-top: 20px;
-        padding: 20px;
-        background-color: white;
-        border-radius: 4px;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-
-        h3 {
-            margin: 0 0 15px 0;
-            color: $title-color;
-        }
-
-        .detail-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 8px 0;
-            border-bottom: 1px solid rgba($subtitle-color, 0.1);
-
-            &:last-child {
-                border-bottom: none;
-            }
-
-            .detail-label {
-                font-weight: 600;
-                color: $title-color;
-            }
-
-            .detail-value {
-                color: $subtitle-color;
-            }
-        }
-    }
   }
 
   .form {
@@ -776,12 +532,6 @@ body, html {
       input:active {
         background-color: rgba(0,120,0,1);
       }
-
-      .input-correct {
-          background: rgba(0,120,0,1);
-          border: 1px solid $border-color;
-      }
-
       .input-incorrect {
           background: rgba(120,8,0,1);
           border: 1px solid red;
@@ -807,13 +557,6 @@ body, html {
         .input-visible-incorrect {
           filter: invert(8%) sepia(63%) saturate(4888%) hue-rotate(8deg) brightness(113%) contrast(112%);
         }
-      }
-
-      .label-value {
-          width: 90%;
-          padding: 5%;
-          color: $subtitle-color;
-          font-size: 14px;
       }
     }
 
@@ -958,166 +701,8 @@ body, html {
   }
 }
 
-.float_form_auth {
-    position: fixed;
-    width: 400px;
-    padding: 50px;
-    border-radius: 10px;
-    color: green;
-    background-color: rgba(22,28,29,1);
-    margin-left: 50%;
-
-    input {
-        width: 75%;
-        float: right;
-    }
-
-    .input_generate {
-        width: 100%;
-        margin-top: 20px;
-        display: flex;
-
-        .input_labels {
-            width: 20%;
-            font-size: 20px;
-            padding-top: 25px;
-        }
-    }
-
-    button {
-        float: right;
-        position: relative;
-        margin-top: 30px;
-    }
-
-}
-
-.float_form_render_sync {
-    position: fixed;
-    width: 600px;
-    height: 500px;
-    padding: 50px;
-    border-radius: 10px;
-    color: green;
-    background-color: rgba(22,28,29,1);
-    margin-top: 10%;
-    margin-left: 40%;
-    display: flex;
-    transition-duration: 0.2s;
-
-    overflow-y: scroll;
-
-    button {
-        float: left;
-    }
-}
-
-.float_form_render_async {
-    position: fixed;
-    width: 400px;
-    height: 500px;
-    padding: 50px;
-    border-radius: 10px;
-    color: green;
-    background-color: rgba(22,28,29,1);
-    margin-top: 10%;
-    margin-left: 50%;
-    display: flex;
-    transition-duration: 0.2s;
-
-    overflow: hidden;
-
-    button {
-        float: left;
-    }
-
-    select {
-        width: 100%;
-        height: 50px;
-        margin-top: 15px;
-        margin-bottom: 15px;
-        background-color: rgba(22,28,29,1);
-        color: rgba(0,128,0,1);
-        border: 2px solid;
-        border-radius: 10px;
-    }
-
-}
-
-.float_form_connect {
-    position: fixed;
-    width: 400px;
-    padding: 50px;
-    border-radius: 10px;
-    color: green;
-    background-color: rgba(22,28,29,1);
-    margin-top: 10%;
-    margin-left: 15%;
-
-    z-index: 1;
-
-    .progress_bar_form {
-        width: 400px - 4px;
-        height: 25px;
-        padding-top: 6px;
-        border: 2px solid;
-        border-radius: 10px;
-        text-align: center;
 
 
-        .progress_bar_progress {
-            background-color: green;
-        }
-
-    }
-
-    p {
-        position: absolute;
-        left: 30px;
-        top: -60px;
-        font-size: 20px;
-        font-weight: bold;
-        color: rgba(22,28,29,1);
-    }
-
-    button {
-        width: 100%;
-        margin-top: 25px;
-        margin-left: auto;
-        margin-right: auto;
-    }
-
-}
-
-.float_form_console {
-    position: fixed;
-    width: 400px;
-    height: 100px;
-    padding: 50px;
-    border-radius: 10px;
-    color: green;
-    background-color: rgba(22,28,29,1);
-    margin-top: 25%;
-    margin-left: 15%;
-    transition-duration: 0.2s;
-
-    z-index: 0;
-
-    p {
-        position: absolute;
-        left: 30px;
-        top: -60px;
-        font-size: 20px;
-        font-weight: bold;
-        color: rgba(22,28,29,1);
-    }
-
-    .console_data {
-        width: 100%;
-        height: 100%;
-        overflow-y: scroll;
-    }
-}
 
 .upload_input_container {
     border: dashed 2px rgba(0,128,0,1);
@@ -1169,29 +754,6 @@ body, html {
         .settings-actions {
             display: flex;
             gap: 16px;
-
-            .edit-button {
-                padding: 8px 16px;
-                border: none;
-                border-radius: 4px;
-                background: $first-color;
-                color: white;
-                cursor: pointer;
-                transition: background-color 0.3s;
-
-                &:hover {
-                    background: darken($first-color, 10%);
-                }
-
-                &.cancel {
-                    background: $error-color;
-
-                    &:hover {
-                        background: darken($error-color, 10%);
-                    }
-                }
-            }
-
             .delete-button {
                 padding: 8px 16px;
                 border: none;
@@ -1290,36 +852,16 @@ body, html {
             gap: 10px;
 
             .progress-bar {
-                flex: 1;
-                height: 8px;
-                background: rgba(0, 0, 0, 0.2);
-                border-radius: 4px;
-                overflow: hidden;
-
-                .progress-fill {
-                    height: 100%;
-                    background: $background-color;
-                    transition: width 0.3s ease;
-                }
+                flex: 1; // look from the global .progress-bar
             }
 
-            span {
+            > span {
                 min-width: 45px;
                 text-align: right;
                 color: $subtitle-color;
             }
         }
     }
-
-    .task-details {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
-        color: $subtitle-color;
-        font-size: 14px;
-        margin-left: 20px;
-    }
-
     .action-buttons {
         display: flex;
         gap: 8px;
@@ -1333,24 +875,6 @@ body, html {
             font-weight: 500;
             transition: all 0.3s ease;
 
-            &.cancel-button {
-                background: #ffc107;
-                color: #000;
-
-                &:hover {
-                    background: darken(#ffc107, 10%);
-                }
-            }
-
-            &.restart-button {
-                background: #17a2b8;
-                color: white;
-
-                &:hover {
-                    background: darken(#17a2b8, 10%);
-                }
-            }
-
             &.delete-button {
                 background: #dc3545;
                 color: white;
@@ -1362,38 +886,6 @@ body, html {
         }
     }
 }
-
-.task-details-panel {
-    padding: 20px;
-    background: rgba(0, 0, 0, 0.2);
-    border-radius: 8px;
-
-    h3 {
-        color: $title-color;
-        margin-bottom: 20px;
-        font-size: 20px;
-    }
-
-    .detail-row {
-        display: flex;
-        margin-bottom: 10px;
-        padding: 8px;
-        background: rgba(0, 0, 0, 0.1);
-        border-radius: 4px;
-
-        .detail-label {
-            font-weight: 600;
-            color: $title-color;
-            margin-right: 10px;
-            min-width: 120px;
-        }
-
-        .detail-value {
-            color: $subtitle-color;
-        }
-    }
-}
-
 .dashboard-header {
     display: flex;
     justify-content: space-between;
@@ -1408,6 +900,11 @@ body, html {
         display: flex;
         align-items: center;
         gap: 16px;
+
+        .status-filter {
+            @include dark-select;
+            padding: 8px 10px;
+        }
 
         .search-container {
             position: relative;
@@ -1594,23 +1091,6 @@ body, html {
 
     }
 }
-
-.logout-button {
-    width: 100%;
-    padding: 10px;
-    background: $error-color;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    font-weight: 500;
-    transition: background-color 0.2s;
-
-    &:hover {
-        background: darken($error-color, 10%);
-    }
-}
-
 // --- dashboard building blocks (api v2): same palette, new elements ---------------------------
 
 .form-overlay .form-container.modal {
@@ -1730,6 +1210,41 @@ body, html {
 
 .upload-progress .progress-bar {
     height: 14px;
+}
+
+// Label / value row (list details, profile): one style wherever <DetailRows> is used.
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba($subtitle-color, 0.1);
+
+    &:last-child {
+        border-bottom: none;
+    }
+
+    .detail-label {
+        font-weight: 600;
+        color: $title-color;
+    }
+
+    .detail-value {
+        color: $subtitle-color;
+        text-align: right;
+    }
+}
+
+// In a details row the value is an inline span: give the bar its own width.
+.detail-value .progress-bar {
+    display: inline-block;
+    width: 240px;
+    vertical-align: middle;
+}
+
+.completed-text {
+    color: lighten($success-color, 25%);
+    font-weight: 700;
 }
 
 .status-text {

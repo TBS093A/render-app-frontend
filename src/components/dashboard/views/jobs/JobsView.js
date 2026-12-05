@@ -41,7 +41,7 @@ const JobsDashboard = () => {
 
     const statusFilter = (
         <select
-            className="search-input status-filter"
+            className="status-filter"
             value={status}
             onChange={(event) => list.fetchPage({ page: 1, filters: { status: event.target.value } })}
         >
