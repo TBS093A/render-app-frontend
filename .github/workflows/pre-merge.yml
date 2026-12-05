@@ -191,7 +191,8 @@ jobs:
   gate:
     name: pre-merge gate
     needs: [secrets, semgrep, sca-fs, image, ui-e2e]
-    if: ${{ always() }}
+    # !cancelled(): a run superseded by a newer one (e.g. the "labeled" event) reports nothing
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

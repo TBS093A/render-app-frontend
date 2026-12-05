@@ -46,7 +46,7 @@ function CreateDatasetForm({ onCreated }) {
             <Field {...form.field('name')} label="NAME" />
             <Field {...form.field('description')} label="DESCRIPTION" />
             <Field {...form.field('is_public')} type="checkbox" label="Public (every user can see and use it)" />
-            <FileDrop name="dataset-files" label="FILES" files={files} onChange={setFiles} multiple />
+            <FileDrop name="dataset-files" label="FILES" files={files} onChange={setFiles} multiple folder />
             <Field
                 {...form.field('seal')}
                 type="checkbox"
@@ -70,7 +70,7 @@ function UploadFilesForm({ dataset, onUploaded }) {
 
     return (
         <Form title="UPLOAD FILES" onSubmit={send} submitLabel="UPLOAD" disabled={!files.length} className="inline-form">
-            <FileDrop name={`dataset-files-${dataset.id}`} files={files} onChange={setFiles} multiple />
+            <FileDrop name={`dataset-files-${dataset.id}`} files={files} onChange={setFiles} multiple folder />
             <UploadProgress value={progress} />
         </Form>
     );

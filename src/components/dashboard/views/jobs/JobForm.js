@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { MAX_PAGE_LIMIT, datasets, jobs, models3d, pipelines, renders } from '../../../../services';
+import { MAX_PAGE_LIMIT, aiModels, datasets, jobs, models3d, pipelines, renders } from '../../../../services';
 import { uuid } from '../../../../utils/uuid';
 import { Field } from '../../../forms/Field';
 import { Form, useForm } from '../../../forms/Form';
@@ -27,6 +27,8 @@ const datasetChoice = {
 const CHOICE_SOURCES = {
     model_id: { service: models3d, label: (model) => `${model.name} v${model.version} (.${model.extension})` },
     render_id: { service: renders, label: (render) => `${render.name} (#${render.id})` },
+    ai_model_id: { service: aiModels, label: (model) => `${model.name} (#${model.id})` },
+    dataset_id: datasetChoice,
     background_dataset_id: datasetChoice,
 };
 

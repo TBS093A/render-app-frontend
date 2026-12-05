@@ -14,7 +14,7 @@ test('upload, seal and use a dataset of HDRIs', async ({ page, backend, signIn }
     await page.click('.create-button');
     await page.fill('#field-name', 'skies');
     await page.fill('#field-description', 'two test skies');
-    await page.setInputFiles('input[type="file"]', [hdri('noon.hdr'), hdri('dusk.hdr')]);
+    await page.setInputFiles('input.upload_input', [hdri('noon.hdr'), hdri('dusk.hdr')]);
     await page.click('form button[type="submit"]');
     const details = page.locator('.element-details');
     await expect(details).toContainText('Sealed');
@@ -64,18 +64,18 @@ test('an open dataset takes more files until it is sealed', async ({ page, backe
     await page.click('.create-button');
     await page.fill('#field-name', 'drafts');
     await page.getByLabel(/Seal after upload/).uncheck();
-    await page.setInputFiles('input[type="file"]', [hdri('a.hdr')]);
+    await page.setInputFiles('input.upload_input', [hdri('a.hdr')]);
     await page.click('form button[type="submit"]');
     const details = page.locator('.element-details');
     await expect(details).toContainText('Open (uploading)');
     await expect(details).toContainText('Files (1)');
 
-    await details.locator('input[type="file"]').setInputFiles([hdri('b.exr')]);
+    await details.locator('input.upload_input').setInputFiles([hdri('b.exr')]);
     await details.getByRole('button', { name: 'UPLOAD' }).click();
     await expect(details).toContainText('Files (2)');
 
     page.once('dialog', (dialog) => dialog.accept());
     await page.locator('.item-row', { hasText: 'drafts' }).getByRole('button', { name: 'Seal' }).click();
     await expect(details).toContainText('Sealed');
-    await expect(details.locator('input[type="file"]')).toHaveCount(0);
+    await expect(details.locator('input.upload_input')).toHaveCount(0);
 });

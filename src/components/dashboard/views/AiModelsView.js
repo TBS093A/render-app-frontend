@@ -34,7 +34,7 @@ function CreateAiModelForm({ onCreated }) {
         <Form title="NEW AI MODEL" onSubmit={create} submitLabel="CREATE" disabled={!form.isValid}>
             <Field {...form.field('name')} label="NAME" />
             <Field {...form.field('is_public')} type="checkbox" label="Public (every user can see and use it)" />
-            <FileDrop name="ai-files" label="FILES" files={files} onChange={setFiles} multiple />
+            <FileDrop name="ai-files" label="FILES" files={files} onChange={setFiles} multiple folder />
             <UploadProgress value={progress} />
         </Form>
     );
@@ -53,7 +53,7 @@ function UploadFilesForm({ model, onUploaded }) {
 
     return (
         <Form title="UPLOAD FILES" onSubmit={send} submitLabel="UPLOAD" disabled={!files.length} className="inline-form">
-            <FileDrop name={`ai-files-${model.id}`} files={files} onChange={setFiles} multiple />
+            <FileDrop name={`ai-files-${model.id}`} files={files} onChange={setFiles} multiple folder />
             <UploadProgress value={progress} />
         </Form>
     );
