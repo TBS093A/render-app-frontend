@@ -9,7 +9,7 @@ test('upload a scene, register a node, render on it and open the render', async 
     // 3D model: the browser uploads the file to its presigned URL
     await page.click('.create-button');
     await page.fill('#field-name', 'shot');
-    await page.setInputFiles('input[type="file"]', { name: 'shot.blend', mimeType: 'application/octet-stream', buffer: Buffer.from('BLEND') });
+    await page.setInputFiles('input.upload_input', { name: 'shot.blend', mimeType: 'application/octet-stream', buffer: Buffer.from('BLEND') });
     await page.click('form button[type="submit"]');
     await page.keyboard.press('Escape');
     await expect(page.locator('.item-row', { hasText: 'shot' })).toBeVisible();

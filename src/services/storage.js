@@ -20,8 +20,18 @@ export async function putFile(url, file, onProgress) {
 }
 
 /**
+ * Name of a file under the upload prefix: its path inside a picked folder (without the folder
+ * itself, so a model folder's `tokenizer/vocab.json` stays in `tokenizer/`), else its name.
+ */
+export const uploadName = (file) => {
+    const relative = file.webkitRelativePath || '';
+    const slash = relative.indexOf('/');
+    return slash > 0 ? relative.slice(slash + 1) : file.name;
+};
+
+/**
  * Presigned POST ({url, fields}): a multipart form with every policy field, the object key
- * (prefix + file name) and the file as the last field. Files go one after another; progress
+ * (prefix + uploadName) and the file as the last field. Files go one after another; progress
  * is reported for all of them together.
  */
 export async function postFiles(policy, prefix, files, onProgress) {
@@ -32,7 +42,7 @@ export async function postFiles(policy, prefix, files, onProgress) {
         Object.entries(policy.fields || {})
             .filter(([name]) => name !== 'key')
             .forEach(([name, value]) => form.append(name, value));
-        form.append('key', `${prefix}${file.name}`);
+        form.append('key', `${prefix}${uploadName(file)}`);
         form.append('file', file);
         await storage.post(policy.url, form, { onUploadProgress: progressHandler(onProgress, done, total) });
         done += file.size;
