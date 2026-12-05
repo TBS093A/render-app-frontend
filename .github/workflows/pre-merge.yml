@@ -2,11 +2,12 @@
 #
 #   secret scan (gitleaks) | SAST (Semgrep) | SCA deps (Trivy fs on package-lock.json)
 #   | image build (npm ci + gatsby build inside) + smoke test (nginx) + scan (Trivy image)
+#     -> UI tests: Playwright scenarios on that image with the released backend (e2e/compose.yml)
 #   -> "pre-merge gate" job: merges the verdicts (ci-gate.py), writes the table to the run summary
 #      and to a sticky PR comment, fails if any gate failed.
 #
-# No lint/unit-test gate yet: the repo has no ESLint config and no tests. The production
-# gatsby build (SSR of every page) is the main correctness check.
+# No lint/unit-test gate yet: the repo has no ESLint config. The production gatsby build (SSR of
+# every page) and the UI scenarios are the correctness checks.
 #
 # Runs on every push to a feature branch and on every PR to develop. post-merge.yml calls this
 # same workflow on develop, and release.yml starts only after post-merge is green.
@@ -139,18 +140,23 @@ jobs:
           docker logs frontend
           docker rm -f frontend > /dev/null
           python3 ci-gate.py result tests "$rc" "nginx: / 200, /healthz 200, unknown path $code"
-      - name: trivy image (scan the local tarball)
-        if: ${{ !cancelled() }}
+      - name: save the image (scanned here, UI-tested in ui-e2e)
         env:
           SHA: ${{ github.sha }}
+        run: docker save -o image.tar "render-app-frontend:$SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-image
+          path: image.tar
+          retention-days: 1
+      - name: trivy image (scan the local tarball)
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
-          docker save -o image.tar "render-app-frontend:$SHA"
           docker run --rm -v "$PWD:/out" "$TRIVY_IMAGE" image \
             --input /out/image.tar \
             --format json --output /out/trivy-image-report.json \
             --severity HIGH,CRITICAL
-          rm -f image.tar
           python3 ci-gate.py trivy trivy-image-report.json --name sca-image \
             --fail-on "$FAIL_SEVERITIES" --ignore-unfixed
       - uses: actions/upload-artifact@v4
@@ -162,9 +168,75 @@ jobs:
             trivy-image-report.json
           if-no-files-found: ignore
 
+  ui-e2e:
+    name: UI tests (Playwright)
+    needs: [image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: frontend-image }
+      - name: load the image under test
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          docker load -i image.tar
+          docker tag "render-app-frontend:$SHA" render-app-frontend:e2e
+          rm image.tar
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: install Playwright (chromium)
+        working-directory: e2e
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: start the stack (e2e/compose.yml - backend release from ghcr.io)
+        run: |
+          set -euo pipefail
+          docker compose -f e2e/compose.yml up -d --quiet-pull
+          for _ in $(seq 1 60); do
+            curl -fsS -o /dev/null http://127.0.0.1:58080/api/openapi.json && exit 0
+            sleep 2
+          done
+          docker compose -f e2e/compose.yml logs
+          exit 1
+      - name: playwright test
+        working-directory: e2e
+        run: |
+          set -uo pipefail
+          rc=0
+          npx playwright test 2>&1 | tee playwright.log || rc=$?
+          summary=$(grep -E '^\s+[0-9]+ (passed|failed|flaky|skipped)' playwright.log | xargs echo)
+          python3 ../ci-gate.py result ui-e2e "$rc" "${summary:-no result}"
+          mv gate-results.json ..
+          exit "$rc"
+      - name: stack logs
+        if: failure()
+        run: docker compose -f e2e/compose.yml logs --no-color --tail 200 backend frontend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate-ui-e2e
+          path: gate-results.json
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            e2e/report
+            e2e/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
   gate:
     name: pre-merge gate
-    needs: [secrets, semgrep, sca-fs, image]
+    needs: [secrets, semgrep, sca-fs, image, ui-e2e]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

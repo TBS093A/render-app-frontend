@@ -1,0 +1,65 @@
+# The stack the UI tests run against: the frontend image under test, the released backend
+# (ghcr.io) and its PostgreSQL, Redis and MinIO. Test-only secrets; nothing here is persisted.
+#
+#   XGPU_FRONTEND_IMAGE=render-app-frontend:local docker compose -f e2e/compose.yml -p xgpu-e2e up -d
+#
+# The browser (on the host) reaches the UI on 58080 and MinIO on 59000 (presigned URLs).
+name: xgpu-e2e
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: xgpu
+      POSTGRES_PASSWORD: e2e-postgres
+      POSTGRES_DB: xgpu
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "xgpu", "-d", "xgpu"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+  minio:
+    image: chainguard/minio@sha256:7cba7a29c46ea160cf4680fec4071732fb46837c2ef403bd322cd8ed8a7c2589
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: xgpu
+      MINIO_ROOT_PASSWORD: e2e-minio-secret
+    ports:
+      - "127.0.0.1:59000:9000"
+
+  backend:
+    image: ghcr.io/tbs093a/render-app-backend:${XGPU_BACKEND_TAG:-0.6.0}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      minio: { condition: service_started }
+    environment:
+      POSTGRESQL_USERNAME: xgpu
+      POSTGRESQL_PASSWORD: e2e-postgres
+      POSTGRESQL_DB_NAME: xgpu
+      POSTGRESQL_URL: postgres:5432
+      SECRET_KEY: e2e-secret
+      REDIS_URL: redis://redis:6379
+      MINIO_URL: minio:9000
+      MINIO_SECURE: "false"
+      MINIO_PUBLIC_URL: localhost:59000
+      MINIO_ADMIN_ACCESS_KEY: xgpu
+      MINIO_ADMIN_SECRET_KEY: e2e-minio-secret
+      XGPU_SUPER_ADMIN_USERNAME: admin
+      XGPU_SUPER_ADMIN_PASSWORD: e2e-admin
+      XGPU_SUPER_ADMIN_EMAIL: admin@example.com
+
+  frontend:
+    image: ${XGPU_FRONTEND_IMAGE:-render-app-frontend:e2e}
+    depends_on: [backend]
+    environment:
+      XGPU_BACKEND_UPSTREAM: http://backend:9090
+    ports:
+      - "127.0.0.1:58080:8080"
