@@ -1,6 +1,7 @@
 // Form fields generated from a JSON Schema (pydantic's model_json_schema of a workload's params):
-// enums -> select, booleans -> checkbox, integers / numbers -> number input, objects and arrays
-// -> JSON textarea, everything else -> text. Nothing here knows any particular workload.
+// enums -> select, booleans -> checkbox, integers / numbers -> number input, lists of strings ->
+// textarea with one value per line, other objects and arrays -> JSON textarea, everything else ->
+// text. Nothing here knows any particular workload.
 import React from 'react';
 import { Field } from './Field';
 
@@ -27,6 +28,7 @@ function kindOf(property) {
     if (property.enum) return 'select';
     if (property.type === 'boolean') return 'checkbox';
     if (property.type === 'integer' || property.type === 'number') return 'number';
+    if (property.type === 'array' && property.items?.type === 'string' && !property.items.enum) return 'lines';
     if (property.type === 'object' || property.type === 'array') return 'json';
     return 'text';
 }
@@ -48,14 +50,24 @@ export function schemaFields(schema) {
             enum: property.enum,
             min: property.minimum ?? property.exclusiveMinimum,
             max: property.maximum ?? property.exclusiveMaximum,
+            minItems: property.minItems,
+            maxItems: property.maxItems,
             default: property.default,
         };
     });
 }
 
+/** Non-empty lines of a textarea, trimmed. */
+const lines = (value) =>
+    String(value)
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean);
+
 const toInput = (field, value) => {
     if (value === null || value === undefined) return field.kind === 'checkbox' ? false : '';
     if (field.kind === 'json') return JSON.stringify(value, null, 2);
+    if (field.kind === 'lines') return value.join('\n');
     return value;
 };
 
@@ -85,6 +97,7 @@ export function schemaParams(schema, values) {
         if (value === '' || value === undefined) return;
         if (field.kind === 'number') params[field.name] = Number(value);
         else if (field.kind === 'json') params[field.name] = JSON.parse(value);
+        else if (field.kind === 'lines') params[field.name] = lines(value);
         else params[field.name] = value;
     });
     return params;
@@ -113,6 +126,11 @@ export function validateSchemaValues(schema, values) {
             } catch (error) {
                 errors[field.name] = 'Enter valid JSON';
             }
+        }
+        if (field.kind === 'lines') {
+            const count = lines(value).length;
+            if (field.minItems !== undefined && count < field.minItems) errors[field.name] = `At least ${field.minItems} line(s)`;
+            else if (field.maxItems !== undefined && count > field.maxItems) errors[field.name] = `At most ${field.maxItems} lines`;
         }
     });
     return errors;
@@ -151,6 +169,10 @@ export function SchemaFields({ schema, field, choices = {} }) {
             );
         }
         if (spec.kind === 'json') return <Field key={spec.name} {...props} label={label} help={help} type="textarea" />;
+        if (spec.kind === 'lines') {
+            const perLine = help ? `${help} (one per line)` : 'One per line';
+            return <Field key={spec.name} {...props} label={label} help={perLine} type="textarea" />;
+        }
         return <Field key={spec.name} {...props} label={label} help={help} type={spec.kind} />;
     });
 }
