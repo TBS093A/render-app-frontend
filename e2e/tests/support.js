@@ -1,6 +1,9 @@
 // Scenario helpers: users and nodes through the API, a fake node agent, signing in the browser.
 // Every test gets fresh users (unique logins), and the nodes it registered are deleted after it,
 // so no node of one test is offered work from the next.
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const base = require('@playwright/test');
 
 const PASSWORD = 'Secret123!x';
@@ -13,6 +16,19 @@ const FRAMES = {
 const frame = (name) => Buffer.from(FRAMES[name], 'base64');
 
 const unique = (name) => `${name}${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
+
+/**
+ * A local folder with `files` ({ "relative/path": content }) inside a folder named `name`, for
+ * folder pickers (e.g. an AI model: a Hugging Face snapshot with sub-folders). Returns its path.
+ */
+function localFolder(name, files) {
+    const folder = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'xgpu-')), name);
+    for (const [relative, content] of Object.entries(files)) {
+        fs.mkdirSync(path.dirname(path.join(folder, relative)), { recursive: true });
+        fs.writeFileSync(path.join(folder, relative), content);
+    }
+    return folder;
+}
 
 async function ok(response) {
     if (!response.ok()) throw new Error(`${response.request().method()} ${response.url()}: ${response.status()} ${await response.text()}`);
@@ -148,4 +164,4 @@ const test = base.test.extend({
     },
 });
 
-module.exports = { test, expect: base.expect, frame, unique, PASSWORD };
+module.exports = { test, expect: base.expect, frame, unique, localFolder, PASSWORD };

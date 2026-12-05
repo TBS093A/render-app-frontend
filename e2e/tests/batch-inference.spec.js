@@ -1,20 +1,14 @@
 // Batch inference: an AI model uploaded as a folder (a Hugging Face snapshot) applied to every
 // file of a sealed dataset; the results become a dataset of their own.
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
-const { test, expect } = require('./support');
+const { test, expect, localFolder } = require('./support');
 
 /** A model folder like a Hugging Face snapshot: files at the top and in a sub-folder. */
-function modelFolder() {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'xgpu-model-'));
-    const folder = path.join(root, 'minilm');
-    fs.mkdirSync(path.join(folder, 'tokenizer'), { recursive: true });
-    fs.writeFileSync(path.join(folder, 'config.json'), '{"model_type": "bert"}');
-    fs.writeFileSync(path.join(folder, 'model.safetensors'), 'weights');
-    fs.writeFileSync(path.join(folder, 'tokenizer', 'vocab.txt'), '[PAD]\n[UNK]\n');
-    return folder;
-}
+const modelFolder = () =>
+    localFolder('minilm', {
+        'config.json': '{"model_type": "bert"}',
+        'model.safetensors': 'weights',
+        'tokenizer/vocab.txt': '[PAD]\n[UNK]\n',
+    });
 
 const text = (name, body) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(body) });
 

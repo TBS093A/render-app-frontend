@@ -45,7 +45,9 @@ the tests through the agent API, so no GPU is needed. The scenarios:
 - datasets: upload and seal HDRIs, use them as synthetic backgrounds (the node downloads only the
   ones it needs), the job's output opens as a dataset; an open dataset takes more files until sealed;
 - batch inference: an AI model uploaded as a folder (sub-folders kept) over a dataset of texts;
-  the node gets the model and the files, and the results open as a dataset.
+  the node gets the model and the files, and the results open as a dataset;
+- image generation: prompts typed one per line (a list field of the workload schema), cycled over
+  the images; the images open as a dataset.
 
 CI runs them through one reusable workflow, `.github/workflows/ui-e2e.yml`:
 - on a PR only with the `e2e` label (adding the label starts them);
