@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { MAX_PAGE_LIMIT, aiModels, datasets, jobs, models3d, pipelines, renders } from '../../../../services';
+import React, { useRef, useState } from 'react';
+import { jobs, pipelines } from '../../../../services';
 import { uuid } from '../../../../utils/uuid';
 import { Field } from '../../../forms/Field';
 import { Form, useForm } from '../../../forms/Form';
@@ -10,49 +10,10 @@ import {
     schemaParams,
     validateSchemaValues,
 } from '../../../forms/SchemaForm';
-import { Message, errorText } from '../../../ui';
+import { Message } from '../../../ui';
+import { WorkloadPicker, useChoices, useWorkloads } from './workloads';
 
 const PRIORITY_FIELD = '__priority';
-
-const datasetChoice = {
-    service: datasets,
-    usable: datasets.isSealed, // jobs take only sealed datasets
-    label: (dataset) => `${dataset.name} (${dataset.file_count} files, #${dataset.id})`,
-};
-
-/**
- * Parameters that name an object the user has: offered as a select of those objects.
- * param name -> where to load them, which ones fit (default: all) and how to label one.
- */
-const CHOICE_SOURCES = {
-    model_id: { service: models3d, label: (model) => `${model.name} v${model.version} (.${model.extension})` },
-    render_id: { service: renders, label: (render) => `${render.name} (#${render.id})` },
-    ai_model_id: { service: aiModels, label: (model) => `${model.name} (#${model.id})` },
-    dataset_id: datasetChoice,
-    background_dataset_id: datasetChoice,
-};
-
-const schemaProperties = (workload) => Object.keys(workload.params_schema?.properties || {});
-
-/** { param: [{ value, label }] } for the CHOICE_SOURCES params the given workloads use. */
-function useChoices(workloads) {
-    const [choices, setChoices] = useState({});
-    useEffect(() => {
-        const used = new Set((workloads || []).flatMap(schemaProperties));
-        Object.entries(CHOICE_SOURCES)
-            .filter(([param]) => used.has(param))
-            .forEach(([param, { service, label, usable = () => true }]) =>
-                service
-                    .list({ page: 1, limit: MAX_PAGE_LIMIT })
-                    .then((page) =>
-                        page.items.filter(usable).map((item) => ({ value: String(item.id), label: label(item) })),
-                    )
-                    .catch(() => [])
-                    .then((options) => setChoices((current) => ({ ...current, [param]: options }))),
-            );
-    }, [workloads]);
-    return choices;
-}
 
 const asInputs = (params = {}) => Object.fromEntries(Object.entries(params).map(([key, value]) => [key, String(value)]));
 
@@ -146,43 +107,20 @@ function WorkloadParamsForm({ workloads, workload, choices, initialParams, onSub
 
 /**
  * Pick a workload (GET /workloads), then fill its parameters. Parameters naming the user's
- * objects (CHOICE_SOURCES) are selects. `initial` = { workload, params } opens a prefilled form,
- * e.g. "encode this render".
+ * objects are selects. `initial` = { workload, params } opens a prefilled form, e.g. "encode
+ * this render".
  */
 export function JobForm({ onSubmitted, initial = {} }) {
-    const [workloads, setWorkloads] = useState(null);
-    const [error, setError] = useState(null);
-    const [selected, setSelected] = useState(initial.workload || '');
+    const { workloads, error, selected, select, workload } = useWorkloads(initial.workload || '');
     const choices = useChoices(workloads);
-
-    useEffect(() => {
-        jobs.workloads()
-            .then((list) => {
-                setWorkloads(list);
-                if (list.length === 1) setSelected(list[0].name);
-            })
-            .catch((err) => setError(errorText(err)));
-    }, []);
 
     if (error) return <Message>{error}</Message>;
     if (!workloads) return <p>Loading workloads...</p>;
     if (!workloads.length) return <Message>The backend has no workloads registered.</Message>;
 
-    const workload = workloads.find((item) => item.name === selected);
     return (
         <>
-            {workloads.length > 1 && (
-                <div className="form">
-                    <Field
-                        name="workload"
-                        label="WORKLOAD"
-                        type="select"
-                        value={selected}
-                        onChange={setSelected}
-                        options={[{ value: '', label: '-- choose --' }, ...workloads.map((w) => ({ value: w.name, label: w.name }))]}
-                    />
-                </div>
-            )}
+            <WorkloadPicker workloads={workloads} selected={selected} select={select} />
             {workload && (
                 <WorkloadParamsForm
                     key={workload.name}

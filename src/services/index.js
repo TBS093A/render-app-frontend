@@ -9,5 +9,6 @@ export { renders } from './renders';
 export { servers, SERVER_TYPES, WORKER_TYPES } from './servers';
 export { jobs, JOB_STATUSES, isJobFinished } from './jobs';
 export { pipelines } from './pipelines';
+export { sweeps, MAX_SWEEP_TRIALS, DURATION_METRIC } from './sweeps';
 export { groups, SHARE_KINDS, GROUP_SHARED_LISTS, GROUP_ROLES } from './groups';
 export { openJobEvents, applyJobEvent, isCheckTask } from './jobEvents';
