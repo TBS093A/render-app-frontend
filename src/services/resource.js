@@ -2,6 +2,13 @@
 // Page = { page, limit, total_count, items } for `?page=&limit=`.
 import client, { data } from './client';
 
+/**
+ * POST with an Idempotency-Key (one per form submission): a retried request returns what the
+ * first one created (200) instead of creating another (201).
+ */
+export const postOnce = (path, body, idempotencyKey) =>
+    client.post(path, body, { headers: { 'Idempotency-Key': idempotencyKey } }).then(data);
+
 export function createResource(path) {
     const itemPath = (id) => `${path}/${encodeURIComponent(id)}`;
     return {

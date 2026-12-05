@@ -1,7 +1,7 @@
-import React, { useEffect } from 'react';
-import { isJobFinished } from '../../../../services';
+import React, { useEffect, useState } from 'react';
+import { isJobFinished, pipelines } from '../../../../services';
 import { useJobLive } from '../../../../hooks/useJobLive';
-import { formatDate, formatPercent } from '../../../../utils/format';
+import { formatDate, formatPercent, shortId } from '../../../../utils/format';
 import { DetailRows, Message, ProgressBar, StatusText, errorText } from '../../../ui';
 import { useDashboard } from '../../DashboardContext';
 
@@ -50,7 +50,56 @@ function JobResult({ result }) {
     );
 }
 
-const CONNECTION_LABELS = { connecting: 'connecting...', live: 'live', closed: 'not live (finished or disconnected)' };
+const PIPELINE_POLL_MS = 5000;
+
+/**
+ * The pipeline a job is a step of: every step with its job. Reloaded when this job's status
+ * changes and, while the pipeline runs, every few seconds (the next step starts a moment later).
+ */
+function PipelineSteps({ pipelineId, jobId, jobStatus }) {
+    const { open } = useDashboard();
+    const [pipeline, setPipeline] = useState(null);
+    const [error, setError] = useState(null);
+    const running = pipeline && !isJobFinished(pipeline);
+
+    useEffect(() => {
+        const load = () => pipelines.get(pipelineId).then(setPipeline, setError);
+        load();
+        if (!running && pipeline) return undefined;
+        const timer = setInterval(load, PIPELINE_POLL_MS);
+        return () => clearInterval(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pipelineId, jobStatus, running]);
+
+    if (error) return <Message>{errorText(error)}</Message>;
+    if (!pipeline) return null;
+    return (
+        <>
+            <h3>
+                Pipeline {pipeline.name || shortId(pipeline.id)} <StatusText status={pipeline.status} />
+            </h3>
+            {pipeline.error && <Message>{pipeline.error}</Message>}
+            {pipeline.steps.map((step) => (
+                <div className="detail-row pipeline-step" key={step.index}>
+                    <span className="detail-label">
+                        {step.index + 1}. {step.workload_type}:
+                    </span>
+                    <span className="detail-value">
+                        {!step.job && 'waiting for the previous step'}
+                        {step.job && step.job.id === jobId && <StatusText status={step.job.status} />}
+                        {step.job && step.job.id !== jobId && (
+                            <button className="link-button" onClick={() => open('jobs', step.job.id)}>
+                                Job {shortId(step.job.id)} - {step.job.status}
+                            </button>
+                        )}
+                    </span>
+                </div>
+            ))}
+        </>
+    );
+}
+
+const CONNECTION_LABELS ={ connecting: 'connecting...', live: 'live', closed: 'not live (finished or disconnected)' };
 
 /** Job with per-task progress following the live event stream. */
 export function JobDetails({ jobId, onCancel, onChange }) {
@@ -89,6 +138,7 @@ export function JobDetails({ jobId, onCancel, onChange }) {
                 )}
                 <JobResult result={job.result} />
             </div>
+            {job.pipeline_id && <PipelineSteps pipelineId={job.pipeline_id} jobId={job.id} jobStatus={job.status} />}
             <h3>Tasks ({job.tasks.length})</h3>
             {job.tasks.map((task) => (
                 <TaskRow key={task.id} task={task} />

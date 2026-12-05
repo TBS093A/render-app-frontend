@@ -59,6 +59,16 @@ const toInput = (field, value) => {
     return value;
 };
 
+/** The schema without some properties (e.g. params another step fills in). */
+export function omitProperties(schema, names) {
+    const left = Object.entries(schema?.properties || {}).filter(([name]) => !names.includes(name));
+    return {
+        ...schema,
+        properties: Object.fromEntries(left),
+        required: (schema?.required || []).filter((name) => !names.includes(name)),
+    };
+}
+
 /** Form values (strings for inputs) filled with the schema defaults. */
 export const initialSchemaValues = (schema) =>
     Object.fromEntries(schemaFields(schema).map((field) => [field.name, toInput(field, field.default)]));

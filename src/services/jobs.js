@@ -1,5 +1,5 @@
 import client, { data } from './client';
-import { createResource } from './resource';
+import { createResource, postOnce } from './resource';
 
 const { create, update, remove, ...resource } = createResource('/jobs');
 
@@ -11,17 +11,14 @@ export const isJobFinished = (job) => TERMINAL_JOB_STATUSES.includes(job?.status
 export const jobs = {
     ...resource,
 
-    /** [{ name, description, params_schema }] - params_schema is the JSON Schema of `params`. */
+    /**
+     * [{ name, description, params_schema, chains_from }] - params_schema is the JSON Schema of
+     * `params`; chains_from = { workload it can follow: { its param: key of that job's result } }.
+     */
     workloads: () => client.get('/workloads').then(data),
 
-    /**
-     * One idempotency key per form submission: a retried request returns the job created by the
-     * first one (200) instead of creating another (201).
-     */
     submit: ({ workload_type, params, priority = 0 }, idempotencyKey) =>
-        client
-            .post('/jobs', { workload_type, params, priority }, { headers: { 'Idempotency-Key': idempotencyKey } })
-            .then(data),
+        postOnce('/jobs', { workload_type, params, priority }, idempotencyKey),
 
     cancel: (id) => client.post(`${resource.itemPath(id)}/cancel`).then(data),
 };
