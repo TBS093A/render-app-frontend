@@ -1335,6 +1335,16 @@ body, html {
     }
 }
 
+.output-files {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 10px;
+
+    li {
+        margin: 4px 0;
+    }
+}
+
 // A check task re-does part of another task on a different node: shown under the work it checks.
 .task-row.check-task {
     margin-left: 24px;

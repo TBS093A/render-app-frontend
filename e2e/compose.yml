@@ -35,7 +35,7 @@ services:
       - "127.0.0.1:59000:9000"
 
   backend:
-    image: ghcr.io/tbs093a/render-app-backend:${XGPU_BACKEND_TAG:-0.6.0}
+    image: ghcr.io/tbs093a/render-app-backend:${XGPU_BACKEND_TAG:-0.7.0}
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }

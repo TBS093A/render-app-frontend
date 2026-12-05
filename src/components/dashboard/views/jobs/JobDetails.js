@@ -98,6 +98,53 @@ function JobResult({ result }) {
     );
 }
 
+const OUTPUTS_PER_PAGE = 20;
+
+/** Files a finished job produced (images, labels, video...), a page at a time, with download links. */
+function JobOutputs({ jobId }) {
+    const [page, setPage] = useState(1);
+    const [files, setFiles] = useState(null);
+    const [error, setError] = useState(null);
+
+    useEffect(() => {
+        jobs.outputs(jobId, { page, limit: OUTPUTS_PER_PAGE }).then(setFiles, (err) =>
+            // 404: this workload keeps no files of its own (nothing to show)
+            err?.response?.status === 404 ? setFiles({ total_count: 0, items: [] }) : setError(err),
+        );
+    }, [jobId, page]);
+
+    if (error) return <Message>{errorText(error)}</Message>;
+    if (!files || files.total_count === 0) return null;
+    const pages = Math.ceil(files.total_count / OUTPUTS_PER_PAGE);
+    return (
+        <>
+            <h3>Files ({files.total_count})</h3>
+            <ul className="output-files">
+                {files.items.map((file) => (
+                    <li key={file.name}>
+                        <a className="link-button" href={file.url} target="_blank" rel="noreferrer">
+                            {file.name}
+                        </a>
+                    </li>
+                ))}
+            </ul>
+            {pages > 1 && (
+                <div className="action-buttons">
+                    <button className="link-button" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+                        Previous
+                    </button>
+                    <span>
+                        {page} / {pages}
+                    </span>
+                    <button className="link-button" disabled={page >= pages} onClick={() => setPage(page + 1)}>
+                        Next
+                    </button>
+                </div>
+            )}
+        </>
+    );
+}
+
 const PIPELINE_POLL_MS = 5000;
 
 /**
@@ -187,6 +234,7 @@ export function JobDetails({ jobId, onCancel, onChange }) {
                 <JobResult result={job.result} />
             </div>
             {job.pipeline_id && <PipelineSteps pipelineId={job.pipeline_id} jobId={job.id} jobStatus={job.status} />}
+            {job.status === 'SUCCEEDED' && <JobOutputs jobId={job.id} />}
             <h3>Tasks ({job.tasks.filter((task) => !isCheckTask(task)).length})</h3>
             {job.tasks
                 .filter((task) => !isCheckTask(task))
