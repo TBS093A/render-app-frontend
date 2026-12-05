@@ -238,7 +238,11 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "job results: $RESULTS"
+          # skipped = ui-e2e on a PR without the "e2e" label
           for r in $RESULTS; do
-            if [ "$r" != "success" ]; then echo "::error::PRE-MERGE gate failed - do not merge"; exit 1; fi
+            case "$r" in
+              success|skipped) ;;
+              *) echo "::error::PRE-MERGE gate failed - do not merge"; exit 1 ;;
+            esac
           done
           echo "PRE-MERGE gate passed"
