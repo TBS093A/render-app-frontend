@@ -1335,6 +1335,12 @@ body, html {
     }
 }
 
+// A check task re-does part of another task on a different node: shown under the work it checks.
+.task-row.check-task {
+    margin-left: 24px;
+    border-left: 3px solid $subtitle-color;
+}
+
 .task-row {
     .task-spec {
         font-size: 13px;

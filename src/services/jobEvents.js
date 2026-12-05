@@ -45,7 +45,14 @@ const JOB_STATUS_BY_EVENT = {
 
 const LOG_LINES_KEPT = 50;
 
-const average = (tasks) => (tasks.length ? tasks.reduce((sum, t) => sum + (t.progress || 0), 0) / tasks.length : 0);
+/** A task that re-does part of another task on a different node, to verify its result. */
+export const isCheckTask = (task) => task.verifies_task_id != null;
+
+// Like the backend: the job's progress is that of its work, checks are not counted.
+const average = (allTasks) => {
+    const tasks = allTasks.filter((task) => !isCheckTask(task));
+    return tasks.length ? tasks.reduce((sum, t) => sum + (t.progress || 0), 0) / tasks.length : 0;
+};
 
 // Attempt status an event moves its attempt to (events carry attempt_id).
 const ATTEMPT_STATUS_BY_EVENT = {
@@ -54,6 +61,15 @@ const ATTEMPT_STATUS_BY_EVENT = {
     'attempt.failed': 'FAILED',
     'attempt.lost': 'LOST',
     'attempt.cancelled': 'CANCELLED',
+    'task.rejected': 'REJECTED',
+};
+
+// Verdict on a task's result an event sets (see the backend's xgpu.verification).
+const VERIFICATION_BY_EVENT = {
+    'task.check_planned': 'PENDING',
+    'task.verified': 'PASSED',
+    'task.rejected': 'FAILED',
+    'task.check_inconclusive': 'INCONCLUSIVE',
 };
 
 function applyAttemptEvent(attempts = [], event) {
@@ -75,7 +91,28 @@ function applyTaskEvent(task, event) {
     if (event.type === 'task.succeeded') next.progress = 1;
     if (event.type === 'task.failed') next.error = event.error;
     if (event.type === 'task.requeued') next.attempts = event.attempts;
+    if (VERIFICATION_BY_EVENT[event.type]) next.verification = VERIFICATION_BY_EVENT[event.type];
+    if (event.type === 'task.rejected') {
+        next.status = event.status;
+        next.error = event.error;
+        if (event.status === 'PENDING') next.progress = 0;
+    }
     return next;
+}
+
+/** The check task a `task.check_planned` event announces, shaped like GET /jobs/{id} lists tasks. */
+function plannedCheck(event) {
+    const check = event.check_task;
+    return {
+        ...check,
+        verifies_task_id: event.task_id,
+        status: 'PENDING',
+        attempts: 0,
+        progress: 0,
+        error: null,
+        verification: null,
+        attempt_list: [],
+    };
 }
 
 /** Pure reducer: the job detail (as GET /jobs/{id} returns it) after one event. */
@@ -85,6 +122,8 @@ export function applyJobEvent(job, event) {
 
     if (event.task_id !== undefined && (event.type.startsWith('task.') || event.type.startsWith('attempt.'))) {
         const tasks = job.tasks.map((task) => (task.id === event.task_id ? applyTaskEvent(task, event) : task));
+        const check = event.type === 'task.check_planned' && event.check_task;
+        if (check && !tasks.some((task) => task.id === check.id)) tasks.push(plannedCheck(event));
         return { ...job, tasks, progress: average(tasks) };
     }
 
