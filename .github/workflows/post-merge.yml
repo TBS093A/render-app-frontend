@@ -1,5 +1,7 @@
-# POST-MERGE: the merged develop commit goes through the full PRE-MERGE gate again (the merge
-# result is not the PR head). release.yml starts automatically when this run is green.
+# POST-MERGE = release qualification of the merged develop commit: the full PRE-MERGE gate again
+# (the merge result is not the PR head) including the UI tests (ui-e2e.yml) against the latest
+# backend release. release.yml starts automatically when this run is green and publishes the same
+# image (artifact frontend-image of this run).
 name: post-merge
 
 on:
@@ -10,6 +12,12 @@ permissions:
   contents: read
   pull-requests: write
 
+concurrency:
+  group: post-merge
+  cancel-in-progress: false
+
 jobs:
   gate:
     uses: ./.github/workflows/pre-merge.yml
+    with:
+      e2e: true

@@ -2,15 +2,17 @@
 #
 #   secret scan (gitleaks) | SAST (Semgrep) | SCA deps (Trivy fs on package-lock.json)
 #   | image build (npm ci + gatsby build inside) + smoke test (nginx) + scan (Trivy image)
-#     -> UI tests: Playwright scenarios on that image with the released backend (e2e/compose.yml)
+#     -> UI tests (ui-e2e.yml): Playwright on that image with the latest backend release - on PRs
+#        only with the "e2e" label, always in post-merge (release qualification)
 #   -> "pre-merge gate" job: merges the verdicts (ci-gate.py), writes the table to the run summary
 #      and to a sticky PR comment, fails if any gate failed.
 #
 # No lint/unit-test gate yet: the repo has no ESLint config. The production gatsby build (SSR of
 # every page) and the UI scenarios are the correctness checks.
 #
-# Runs on every push to a feature branch and on every PR to develop. post-merge.yml calls this
-# same workflow on develop, and release.yml starts only after post-merge is green.
+# Runs once per PR to develop (pull_request only: a push to a PR branch no longer runs it twice),
+# or by hand on any branch. post-merge.yml calls this same workflow on develop with the UI tests,
+# and release.yml starts only after post-merge is green.
 #
 # Make "pre-merge / pre-merge gate" a required status check on develop (branch protection),
 # otherwise a red run is advisory only. Nothing is pushed from here.
@@ -19,9 +21,14 @@ name: pre-merge
 on:
   pull_request:
     branches: [develop]
-  push:
-    branches-ignore: [develop, master]
+    types: [opened, synchronize, reopened, labeled]   # labeled: adding "e2e" runs the UI tests
+  workflow_dispatch:      # a branch without a PR, by hand
   workflow_call:
+    inputs:
+      e2e:
+        description: run the UI tests (post-merge release qualification)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -121,7 +128,11 @@ jobs:
       - name: docker build - npm ci + gatsby build (nothing is pushed)
         env:
           SHA: ${{ github.sha }}
-        run: docker build -t "render-app-frontend:$SHA" .
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$SHA" \
+            -t "render-app-frontend:$SHA" .
       - name: smoke test - nginx serves /, /healthz, 404 for unknown paths
         env:
           SHA: ${{ github.sha }}
@@ -168,71 +179,14 @@ jobs:
             trivy-image-report.json
           if-no-files-found: ignore
 
+  # UI tests: on PRs only with the "e2e" label; always when post-merge qualifies a release (e2e input)
   ui-e2e:
-    name: UI tests (Playwright)
     needs: [image]
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v5
-        with: { persist-credentials: false }
-      - uses: actions/download-artifact@v4
-        with: { name: frontend-image }
-      - name: load the image under test
-        env:
-          SHA: ${{ github.sha }}
-        run: |
-          docker load -i image.tar
-          docker tag "render-app-frontend:$SHA" render-app-frontend:e2e
-          rm image.tar
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: e2e/package-lock.json
-      - name: install Playwright (chromium)
-        working-directory: e2e
-        run: |
-          npm ci --no-audit --no-fund
-          npx playwright install --with-deps chromium
-      - name: start the stack (e2e/compose.yml - backend release from ghcr.io)
-        run: |
-          set -euo pipefail
-          docker compose -f e2e/compose.yml up -d --quiet-pull
-          for _ in $(seq 1 60); do
-            curl -fsS -o /dev/null http://127.0.0.1:58080/api/openapi.json && exit 0
-            sleep 2
-          done
-          docker compose -f e2e/compose.yml logs
-          exit 1
-      - name: playwright test
-        working-directory: e2e
-        run: |
-          set -uo pipefail
-          rc=0
-          npx playwright test 2>&1 | tee playwright.log || rc=$?
-          summary=$(grep -E '^\s+[0-9]+ (passed|failed|flaky|skipped)' playwright.log | xargs echo)
-          python3 ../ci-gate.py result ui-e2e "$rc" "${summary:-no result}"
-          mv gate-results.json ..
-          exit "$rc"
-      - name: stack logs
-        if: failure()
-        run: docker compose -f e2e/compose.yml logs --no-color --tail 200 backend frontend
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: gate-ui-e2e
-          path: gate-results.json
-          if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: playwright-report
-          path: |
-            e2e/report
-            e2e/test-results
-          retention-days: 7
-          if-no-files-found: ignore
+    if: ${{ inputs.e2e || contains(github.event.pull_request.labels.*.name, 'e2e') }}
+    uses: ./.github/workflows/ui-e2e.yml
+    with:
+      frontend_image: render-app-frontend:${{ github.sha }}
+      frontend_image_artifact: frontend-image
 
   gate:
     name: pre-merge gate
@@ -284,7 +238,11 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "job results: $RESULTS"
+          # skipped = ui-e2e on a PR without the "e2e" label
           for r in $RESULTS; do
-            if [ "$r" != "success" ]; then echo "::error::PRE-MERGE gate failed - do not merge"; exit 1; fi
+            case "$r" in
+              success|skipped) ;;
+              *) echo "::error::PRE-MERGE gate failed - do not merge"; exit 1 ;;
+            esac
           done
           echo "PRE-MERGE gate passed"
