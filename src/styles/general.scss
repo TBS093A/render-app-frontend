@@ -1428,3 +1428,31 @@ body, html {
     text-decoration: underline;
     cursor: pointer;
 }
+
+// Trials of a sweep: what each one changes, its job and its metric; the best one highlighted.
+.trials-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: $subtitle-color;
+
+    th,
+    td {
+        padding: 6px 8px;
+        text-align: left;
+        border-bottom: 1px solid rgba($subtitle-color, 0.1);
+    }
+
+    th {
+        color: $title-color;
+        font-weight: 600;
+    }
+
+    .task-error {
+        color: $error-color;
+    }
+
+    .best-trial td {
+        color: $title-color;
+        font-weight: 600;
+    }
+}

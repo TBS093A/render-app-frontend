@@ -12,6 +12,7 @@ import ServersDashboard from '../components/dashboard/views/ServersView';
 import ThreeDModelsDashboard from '../components/dashboard/views/Models3dView';
 import RendersDashboard from '../components/dashboard/views/RendersView';
 import JobsDashboard from '../components/dashboard/views/jobs/JobsView';
+import SweepsDashboard from '../components/dashboard/views/sweeps/SweepsView';
 import AIModelsDashboard from '../components/dashboard/views/AiModelsView';
 import DatasetsDashboard from '../components/dashboard/views/DatasetsView';
 import GroupsDashboard from '../components/dashboard/views/GroupsView';
@@ -30,6 +31,7 @@ const MENU = [
         items: [
             { view: '3d-models', icon: 'fa-cube', label: '3D Models', component: ThreeDModelsDashboard },
             { view: 'jobs', icon: 'fa-tasks', label: 'Jobs', component: JobsDashboard },
+            { view: 'sweeps', icon: 'fa-sliders-h', label: 'Sweeps', component: SweepsDashboard },
             { view: 'renders', icon: 'fa-paint-brush', label: '3D Rendering', component: RendersDashboard },
         ],
     },

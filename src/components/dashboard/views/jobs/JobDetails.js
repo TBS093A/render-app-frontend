@@ -86,7 +86,7 @@ function TaskRow({ jobId, task, checked }) {
 function JobResult({ result }) {
     const { open } = useDashboard();
     if (!result) return null;
-    const { render_id: renderId, dataset_id: datasetId, ...rest } = result;
+    const { render_id: renderId, dataset_id: datasetId, ai_model_id: aiModelId, ...rest } = result;
     return (
         <>
             {renderId != null && (
@@ -97,6 +97,11 @@ function JobResult({ result }) {
             {datasetId != null && (
                 <button className="update-button" onClick={() => open('datasets', datasetId)}>
                     <i className="fas fa-database" /> Open dataset #{datasetId}
+                </button>
+            )}
+            {aiModelId != null && (
+                <button className="update-button" onClick={() => open('ai-models', aiModelId)}>
+                    <i className="fas fa-robot" /> Open AI model #{aiModelId}
                 </button>
             )}
             {Object.keys(rest).length > 0 && <pre className="code-block">{JSON.stringify(rest, null, 2)}</pre>}
@@ -160,6 +165,21 @@ function PipelineSteps({ pipelineId, jobId, jobStatus }) {
     );
 }
 
+/** A job that is a trial of a sweep links to it (the other trials and the best one). */
+function SweepLink({ sweepId, trial }) {
+    const { open } = useDashboard();
+    return (
+        <div className="detail-row">
+            <span className="detail-label">Sweep:</span>
+            <span className="detail-value">
+                <button className="link-button" onClick={() => open('sweeps', sweepId)}>
+                    Trial {trial} of sweep {shortId(sweepId)}
+                </button>
+            </span>
+        </div>
+    );
+}
+
 const CONNECTION_LABELS ={ connecting: 'connecting...', live: 'live', closed: 'not live (finished or disconnected)' };
 
 /** Job with per-task progress following the live event stream. */
@@ -200,6 +220,7 @@ export function JobDetails({ jobId, onCancel, onChange }) {
                 <JobResult result={job.result} />
             </div>
             {job.pipeline_id && <PipelineSteps pipelineId={job.pipeline_id} jobId={job.id} jobStatus={job.status} />}
+            {job.sweep_id && <SweepLink sweepId={job.sweep_id} trial={job.sweep_trial} />}
             {job.status === 'SUCCEEDED' && <JobOutputs jobId={job.id} />}
             <h3>Tasks ({job.tasks.filter((task) => !isCheckTask(task)).length})</h3>
             {job.tasks

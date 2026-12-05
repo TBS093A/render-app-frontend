@@ -1,4 +1,4 @@
-import { aiModels, datasets, groups, jobs, models3d, renders, servers } from '../services';
+import { aiModels, datasets, groups, jobs, models3d, renders, servers, sweeps } from '../services';
 import { createResourceSlice } from './createResourceSlice';
 
 /** Every paged resource of the dashboard, each with the same slice/thunk shape. */
@@ -9,5 +9,6 @@ export const resources = {
     renders: createResourceSlice('renders', renders),
     servers: createResourceSlice('servers', servers),
     jobs: createResourceSlice('jobs', jobs),
+    sweeps: createResourceSlice('sweeps', sweeps),
     groups: createResourceSlice('groups', groups),
 };
