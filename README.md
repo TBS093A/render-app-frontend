@@ -32,3 +32,25 @@ npm run build                                                # static site in pu
 docker build -t render-app-frontend .
 docker run -p 8080:8080 -e XGPU_BACKEND_UPSTREAM=http://host.docker.internal:9090 render-app-frontend
 ```
+
+## UI tests
+
+Playwright scenarios in `e2e/tests/` run against the frontend image and the released backend.
+`e2e/compose.yml` starts both with PostgreSQL, Redis and MinIO. Nodes are fake agents driven from
+the tests through the agent API, so no GPU is needed. The scenarios:
+- sign up and log in;
+- upload a scene, register a node, render, open the render;
+- result verification: a re-render on another owner's node confirms or rejects a result.
+
+CI runs them in `pre-merge` (`ui-e2e` job).
+
+```shell
+docker build -t render-app-frontend:e2e .
+docker compose -f e2e/compose.yml up -d        # XGPU_BACKEND_TAG picks the backend release
+cd e2e && npm ci && npx playwright install chromium && npx playwright test
+docker compose -f e2e/compose.yml down -v
+```
+
+The tests use fresh users. They cancel their jobs and delete their nodes, so they can be
+repeated on the same stack. A failed run leaves a trace in `e2e/test-results/`
+(`npx playwright show-trace ...`) and an HTML report in `e2e/report/`.
