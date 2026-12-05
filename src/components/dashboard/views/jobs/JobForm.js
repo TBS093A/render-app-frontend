@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { MAX_PAGE_LIMIT, jobs, models3d, pipelines, renders } from '../../../../services';
+import { MAX_PAGE_LIMIT, datasets, jobs, models3d, pipelines, renders } from '../../../../services';
 import { uuid } from '../../../../utils/uuid';
 import { Field } from '../../../forms/Field';
 import { Form, useForm } from '../../../forms/Form';
@@ -14,13 +14,20 @@ import { Message, errorText } from '../../../ui';
 
 const PRIORITY_FIELD = '__priority';
 
+const datasetChoice = {
+    service: datasets,
+    usable: datasets.isSealed, // jobs take only sealed datasets
+    label: (dataset) => `${dataset.name} (${dataset.file_count} files, #${dataset.id})`,
+};
+
 /**
  * Parameters that name an object the user has: offered as a select of those objects.
- * param name -> where to load them and how to label one.
+ * param name -> where to load them, which ones fit (default: all) and how to label one.
  */
 const CHOICE_SOURCES = {
     model_id: { service: models3d, label: (model) => `${model.name} v${model.version} (.${model.extension})` },
     render_id: { service: renders, label: (render) => `${render.name} (#${render.id})` },
+    background_dataset_id: datasetChoice,
 };
 
 const schemaProperties = (workload) => Object.keys(workload.params_schema?.properties || {});
@@ -32,10 +39,12 @@ function useChoices(workloads) {
         const used = new Set((workloads || []).flatMap(schemaProperties));
         Object.entries(CHOICE_SOURCES)
             .filter(([param]) => used.has(param))
-            .forEach(([param, { service, label }]) =>
+            .forEach(([param, { service, label, usable = () => true }]) =>
                 service
                     .list({ page: 1, limit: MAX_PAGE_LIMIT })
-                    .then((page) => page.items.map((item) => ({ value: String(item.id), label: label(item) })))
+                    .then((page) =>
+                        page.items.filter(usable).map((item) => ({ value: String(item.id), label: label(item) })),
+                    )
                     .catch(() => [])
                     .then((options) => setChoices((current) => ({ ...current, [param]: options }))),
             );

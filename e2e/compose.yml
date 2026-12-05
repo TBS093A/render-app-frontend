@@ -7,8 +7,14 @@
 name: xgpu-e2e
 
 services:
+  # Data in e2e/.data/ (git-ignored), next to the project rather than in Docker's volume area,
+  # owned by the invoking user (XGPU_E2E_UID/GID): `rm -rf e2e/.data` resets the stack. Create the
+  # directories first (`mkdir -p e2e/.data/postgres e2e/.data/minio`) so they are not root's.
   postgres:
     image: postgres:16
+    user: "${XGPU_E2E_UID:-1000}:${XGPU_E2E_GID:-1000}"
+    volumes:
+      - ./.data/postgres:/var/lib/postgresql/data
     environment:
       POSTGRES_USER: xgpu
       POSTGRES_PASSWORD: e2e-postgres
@@ -28,6 +34,9 @@ services:
   minio:
     image: chainguard/minio@sha256:7cba7a29c46ea160cf4680fec4071732fb46837c2ef403bd322cd8ed8a7c2589
     command: ["server", "/data"]
+    user: "${XGPU_E2E_UID:-1000}:${XGPU_E2E_GID:-1000}"
+    volumes:
+      - ./.data/minio:/data
     environment:
       MINIO_ROOT_USER: xgpu
       MINIO_ROOT_PASSWORD: e2e-minio-secret

@@ -13,6 +13,7 @@ import ThreeDModelsDashboard from '../components/dashboard/views/Models3dView';
 import RendersDashboard from '../components/dashboard/views/RendersView';
 import JobsDashboard from '../components/dashboard/views/jobs/JobsView';
 import AIModelsDashboard from '../components/dashboard/views/AiModelsView';
+import DatasetsDashboard from '../components/dashboard/views/DatasetsView';
 import GroupsDashboard from '../components/dashboard/views/GroupsView';
 import UserSettingsDashboard from '../components/dashboard/views/UserSettingsView';
 import { logout } from '../redux/authSlice';
@@ -32,7 +33,13 @@ const MENU = [
             { view: 'renders', icon: 'fa-paint-brush', label: '3D Rendering', component: RendersDashboard },
         ],
     },
-    { section: 'AI Stuff', items: [{ view: 'ai-models', icon: 'fa-robot', label: 'AI Models', component: AIModelsDashboard }] },
+    {
+        section: 'AI Stuff',
+        items: [
+            { view: 'ai-models', icon: 'fa-robot', label: 'AI Models', component: AIModelsDashboard },
+            { view: 'datasets', icon: 'fa-database', label: 'Datasets', component: DatasetsDashboard },
+        ],
+    },
     {
         section: 'User',
         items: [

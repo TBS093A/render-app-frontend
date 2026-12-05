@@ -2,4 +2,5 @@ node_modules/
 .cache/
 public/
 e2e/test-results/
+e2e/.data/
 e2e/report/
