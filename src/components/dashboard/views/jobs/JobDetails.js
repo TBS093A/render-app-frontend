@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { isJobFinished, pipelines } from '../../../../services';
+import { isJobFinished, jobs, pipelines } from '../../../../services';
 import { useJobLive } from '../../../../hooks/useJobLive';
 import { formatDate, formatPercent, shortId } from '../../../../utils/format';
 import { DetailRows, Message, ProgressBar, StatusText, errorText } from '../../../ui';
@@ -10,7 +10,33 @@ const describeSpec = (spec) =>
         .map(([key, value]) => `${key}: ${typeof value === 'object' ? JSON.stringify(value) : value}`)
         .join(', ');
 
-function TaskRow({ task }) {
+const ACTIVE_ATTEMPT = ['ASSIGNED', 'RUNNING'];
+
+/** The full log of a task's latest finished attempt: asks for a presigned link, then offers it. */
+function FullLog({ jobId, task }) {
+    const attempt = task.attempt_list?.[task.attempt_list.length - 1];
+    const [link, setLink] = useState(null);
+    const [error, setError] = useState(null);
+    if (!attempt || ACTIVE_ATTEMPT.includes(attempt.status)) return null;
+    if (link) {
+        return (
+            <a className="link-button" href={link} target="_blank" rel="noreferrer">
+                Open full log (attempt #{attempt.id})
+            </a>
+        );
+    }
+    const load = () => jobs.attemptLog(jobId, attempt.id).then(({ url }) => setLink(url), (err) => setError(errorText(err)));
+    return (
+        <>
+            <button className="link-button" onClick={load}>
+                Full log
+            </button>
+            {error && <span className="task-error"> {error}</span>}
+        </>
+    );
+}
+
+function TaskRow({ jobId, task }) {
     return (
         <div className="task-row">
             <div className="task-info">
@@ -28,6 +54,7 @@ function TaskRow({ task }) {
                 </div>
                 {task.error && <div className="task-error">{task.error}</div>}
                 {task.log?.length > 0 && <pre className="code-block task-log">{task.log.join('\n')}</pre>}
+                <FullLog jobId={jobId} task={task} />
             </div>
         </div>
     );
@@ -141,7 +168,7 @@ export function JobDetails({ jobId, onCancel, onChange }) {
             {job.pipeline_id && <PipelineSteps pipelineId={job.pipeline_id} jobId={job.id} jobStatus={job.status} />}
             <h3>Tasks ({job.tasks.length})</h3>
             {job.tasks.map((task) => (
-                <TaskRow key={task.id} task={task} />
+                <TaskRow key={task.id} jobId={job.id} task={task} />
             ))}
         </>
     );

@@ -47,8 +47,25 @@ const LOG_LINES_KEPT = 50;
 
 const average = (tasks) => (tasks.length ? tasks.reduce((sum, t) => sum + (t.progress || 0), 0) / tasks.length : 0);
 
+// Attempt status an event moves its attempt to (events carry attempt_id).
+const ATTEMPT_STATUS_BY_EVENT = {
+    'task.running': 'RUNNING',
+    'task.succeeded': 'SUCCEEDED',
+    'attempt.failed': 'FAILED',
+    'attempt.lost': 'LOST',
+    'attempt.cancelled': 'CANCELLED',
+};
+
+function applyAttemptEvent(attempts = [], event) {
+    const status = ATTEMPT_STATUS_BY_EVENT[event.type];
+    if (!status || event.attempt_id === undefined) return attempts;
+    const known = attempts.some((attempt) => attempt.id === event.attempt_id);
+    if (!known) return [...attempts, { id: event.attempt_id, server_id: event.server_id ?? null, status }];
+    return attempts.map((attempt) => (attempt.id === event.attempt_id ? { ...attempt, status } : attempt));
+}
+
 function applyTaskEvent(task, event) {
-    const next = { ...task };
+    const next = { ...task, attempt_list: applyAttemptEvent(task.attempt_list, event) };
     if (event.type === 'task.progress') {
         next.progress = event.progress ?? task.progress;
         if (event.log_lines?.length) next.log = [...(task.log || []), ...event.log_lines].slice(-LOG_LINES_KEPT);
@@ -66,7 +83,7 @@ export function applyJobEvent(job, event) {
     if (event.type === 'job.snapshot') return event.job;
     if (!job) return job;
 
-    if (event.task_id !== undefined && event.type.startsWith('task.')) {
+    if (event.task_id !== undefined && (event.type.startsWith('task.') || event.type.startsWith('attempt.'))) {
         const tasks = job.tasks.map((task) => (task.id === event.task_id ? applyTaskEvent(task, event) : task));
         return { ...job, tasks, progress: average(tasks) };
     }

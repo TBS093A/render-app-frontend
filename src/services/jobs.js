@@ -21,4 +21,7 @@ export const jobs = {
         postOnce('/jobs', { workload_type, params, priority }, idempotencyKey),
 
     cancel: (id) => client.post(`${resource.itemPath(id)}/cancel`).then(data),
+
+    /** { url }: presigned link to the full log of a finished attempt (404 until the node uploaded it). */
+    attemptLog: (id, attemptId) => client.get(`${resource.itemPath(id)}/attempts/${attemptId}/log`).then(data),
 };
