@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import authService from '../services/auth.service';
-import { useNavigate } from 'react-router-dom';
+import { navigate } from 'gatsby';
 
 function FormLogin() {
-  const navigate = useNavigate();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
 

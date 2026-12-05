@@ -1,9 +1,0 @@
-FROM node:18.19.1-alpine
-
-WORKDIR /app
-
-COPY . ./
-
-RUN npm install --silent --force
-
-CMD ["npm", "run", "build"]
