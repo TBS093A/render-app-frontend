@@ -1235,6 +1235,30 @@ body, html {
     }
 }
 
+// Video of a render (video-encode output) above its frame gallery.
+.render-video {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+
+    video {
+        width: 100%;
+        max-width: 640px;
+        border-radius: 6px;
+        background: black;
+    }
+
+    a {
+        color: lighten($first-color, 30%);
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+}
+
 // In a details row the value is an inline span: give the bar its own width.
 .detail-value .progress-bar {
     display: inline-block;

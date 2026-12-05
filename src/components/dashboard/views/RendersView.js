@@ -7,13 +7,38 @@ import { ShareWithGroup } from '../../ShareWithGroup';
 import { DetailRows, Modal } from '../../ui';
 import { useDashboard, useSelection } from '../DashboardContext';
 import { RenameForm, deleteAction, useActionRunner, useModal } from '../common';
+import { JobForm } from './jobs/JobForm';
 
 const IMAGE = /\.(png|jpe?g|webp|gif|bmp)$/i;
+const VIDEO = /\.(mp4|webm|mov)$/i;
 const fileName = (key) => key.split('/').pop();
+
+/** Files of a render: videos (video-encode output in video/) and everything else as frames. */
+const splitFiles = (files) => ({
+    videos: files.filter((file) => VIDEO.test(file.key)),
+    frames: files.filter((file) => !VIDEO.test(file.key)),
+});
+
+function Videos({ videos }) {
+    if (!videos.length) return null;
+    return (
+        <>
+            <h3>Video</h3>
+            {videos.map((video) => (
+                <div key={video.key} className="render-video">
+                    {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+                    <video src={video.url} controls preload="metadata" />
+                    <a href={video.url} target="_blank" rel="noopener noreferrer">
+                        <i className="fas fa-download" /> {fileName(video.key)}
+                    </a>
+                </div>
+            ))}
+        </>
+    );
+}
 
 /** Frames of a render (presigned URLs from GET /3d/renders/{id}). */
 function FrameGallery({ files }) {
-    if (!files) return <p>Loading frames...</p>;
     if (!files.length) return <p>No frames stored for this render.</p>;
     return (
         <div className="render-gallery">
@@ -45,6 +70,7 @@ const RendersDashboard = () => {
     const { notice, run } = useActionRunner();
 
     const actions = () => [
+        { label: 'Encode video', onClick: (render) => open('encode', render) },
         { label: 'Rename', onClick: (render) => open('rename', render) },
         { label: 'Share', onClick: (render) => open('share', render) },
         {
@@ -54,7 +80,9 @@ const RendersDashboard = () => {
         },
     ];
 
-    const renderDetails = (render) => (
+    const renderDetails = (render) => {
+        const { videos, frames } = splitFiles(render.files || []);
+        return (
         <>
             <h3>Render Details</h3>
             <DetailRows
@@ -62,7 +90,7 @@ const RendersDashboard = () => {
                     ['ID', render.id],
                     ['Name', render.name],
                     ['Storage prefix', render.path],
-                    ['Frames', render.files ? render.files.length : '...'],
+                    ['Frames', render.files ? frames.length : '...'],
                 ]}
             />
             <div className="action-buttons details-actions">
@@ -77,10 +105,18 @@ const RendersDashboard = () => {
                     </button>
                 )}
             </div>
-            <h3>Frames</h3>
-            <FrameGallery files={render.files} />
+            {render.files ? (
+                <>
+                    <Videos videos={videos} />
+                    <h3>Frames</h3>
+                    <FrameGallery files={frames} />
+                </>
+            ) : (
+                <p>Loading files...</p>
+            )}
         </>
-    );
+        );
+    };
 
     return (
         <>
@@ -108,6 +144,15 @@ const RendersDashboard = () => {
                         />
                     )}
                     {modal.type === 'share' && <ShareWithGroup kind="renders" objectId={modal.item.id} objectName={modal.item.name} />}
+                    {modal.type === 'encode' && (
+                        <JobForm
+                            initial={{ workload: 'video-encode', params: { render_id: modal.item.id } }}
+                            onSubmitted={(job) => {
+                                close();
+                                openView('jobs', job.id);
+                            }}
+                        />
+                    )}
                 </Modal>
             )}
         </>

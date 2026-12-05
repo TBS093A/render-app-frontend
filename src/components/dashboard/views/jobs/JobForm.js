@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { MAX_PAGE_LIMIT, jobs, models3d } from '../../../../services';
+import React, { useEffect, useRef, useState } from 'react';
+import { MAX_PAGE_LIMIT, jobs, models3d, renders } from '../../../../services';
 import { uuid } from '../../../../utils/uuid';
 import { Field } from '../../../forms/Field';
 import { Form, useForm } from '../../../forms/Form';
@@ -8,10 +8,42 @@ import { Message, errorText } from '../../../ui';
 
 const PRIORITY_FIELD = '__priority';
 
-/** Parameters of one workload, generated from its params_schema. */
-function WorkloadParamsForm({ workload, choices, onSubmitted }) {
+/**
+ * Parameters that name an object the user has: offered as a select of those objects.
+ * param name -> where to load them and how to label one.
+ */
+const CHOICE_SOURCES = {
+    model_id: { service: models3d, label: (model) => `${model.name} v${model.version} (.${model.extension})` },
+    render_id: { service: renders, label: (render) => `${render.name} (#${render.id})` },
+};
+
+const schemaProperties = (workload) => Object.keys(workload.params_schema?.properties || {});
+
+/** { param: [{ value, label }] } for the CHOICE_SOURCES params the given workloads use. */
+function useChoices(workloads) {
+    const [choices, setChoices] = useState({});
+    useEffect(() => {
+        const used = new Set((workloads || []).flatMap(schemaProperties));
+        Object.entries(CHOICE_SOURCES)
+            .filter(([param]) => used.has(param))
+            .forEach(([param, { service, label }]) =>
+                service
+                    .list({ page: 1, limit: MAX_PAGE_LIMIT })
+                    .then((page) => page.items.map((item) => ({ value: String(item.id), label: label(item) })))
+                    .catch(() => [])
+                    .then((options) => setChoices((current) => ({ ...current, [param]: options }))),
+            );
+    }, [workloads]);
+    return choices;
+}
+
+const asInputs = (params = {}) => Object.fromEntries(Object.entries(params).map(([key, value]) => [key, String(value)]));
+
+/** Parameters of one workload, generated from its params_schema; `initialParams` prefill it. */
+function WorkloadParamsForm({ workload, choices, initialParams, onSubmitted }) {
     const schema = workload.params_schema;
-    const form = useForm({ ...initialSchemaValues(schema), [PRIORITY_FIELD]: '0' }, (values) => {
+    const initial = { ...initialSchemaValues(schema), ...asInputs(initialParams), [PRIORITY_FIELD]: '0' };
+    const form = useForm(initial, (values) => {
         const errors = validateSchemaValues(schema, values);
         const priority = Number(values[PRIORITY_FIELD]);
         if (!Number.isInteger(priority) || priority < -100 || priority > 100) errors[PRIORITY_FIELD] = 'Whole number from -100 to 100';
@@ -42,14 +74,15 @@ function WorkloadParamsForm({ workload, choices, onSubmitted }) {
 }
 
 /**
- * Pick a workload (GET /workloads), then fill its parameters. A `model_id` parameter is offered
- * as a choice of the user's 3D models.
+ * Pick a workload (GET /workloads), then fill its parameters. Parameters naming the user's
+ * objects (CHOICE_SOURCES) are selects. `initial` = { workload, params } opens a prefilled form,
+ * e.g. "encode this render".
  */
-export function JobForm({ onSubmitted }) {
+export function JobForm({ onSubmitted, initial = {} }) {
     const [workloads, setWorkloads] = useState(null);
-    const [models, setModels] = useState([]);
     const [error, setError] = useState(null);
-    const [selected, setSelected] = useState('');
+    const [selected, setSelected] = useState(initial.workload || '');
+    const choices = useChoices(workloads);
 
     useEffect(() => {
         jobs.workloads()
@@ -58,21 +91,7 @@ export function JobForm({ onSubmitted }) {
                 if (list.length === 1) setSelected(list[0].name);
             })
             .catch((err) => setError(errorText(err)));
-        models3d
-            .list({ page: 1, limit: MAX_PAGE_LIMIT })
-            .then((page) => setModels(page.items))
-            .catch(() => setModels([]));
     }, []);
-
-    const choices = useMemo(
-        () => ({
-            model_id: models.map((model) => ({
-                value: String(model.id),
-                label: `${model.name} v${model.version} (.${model.extension})`,
-            })),
-        }),
-        [models],
-    );
 
     if (error) return <Message>{error}</Message>;
     if (!workloads) return <p>Loading workloads...</p>;
@@ -93,7 +112,15 @@ export function JobForm({ onSubmitted }) {
                     />
                 </div>
             )}
-            {workload && <WorkloadParamsForm key={workload.name} workload={workload} choices={choices} onSubmitted={onSubmitted} />}
+            {workload && (
+                <WorkloadParamsForm
+                    key={workload.name}
+                    workload={workload}
+                    choices={choices}
+                    initialParams={workload.name === initial.workload ? initial.params : undefined}
+                    onSubmitted={onSubmitted}
+                />
+            )}
         </>
     );
 }
