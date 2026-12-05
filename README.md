@@ -48,6 +48,8 @@ the tests through the agent API, so no GPU is needed. The scenarios:
   the node gets the model and the files, and the results open as a dataset;
 - image generation: prompts typed one per line (a list field of the workload schema), cycled over
   the images; the images open as a dataset.
+- sweeps: a grid of params typed as JSON (its params leave the shared form), each trial a job on
+  the node, the best trial by the objective marked, a trial's job linking back to its sweep.
 
 CI runs them through one reusable workflow, `.github/workflows/ui-e2e.yml`:
 - on a PR only with the `e2e` label (adding the label starts them);
