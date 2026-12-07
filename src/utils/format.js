@@ -47,6 +47,7 @@ const STATUS_CLASSES = {
     CANCELLED: 'cancelled',
     // attempts and result verification
     REJECTED: 'failed',
+    PREEMPTED: 'cancelled', // stopped for the node owner's or more urgent work, queued again
     PASSED: 'completed',
     INCONCLUSIVE: 'cancelled',
     SKIPPED: 'inactive',

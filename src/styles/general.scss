@@ -802,6 +802,13 @@ body, html {
         }
     }
 
+    .credit-balance {
+        font-size: 28px;
+        font-weight: bold;
+        color: $title-color;
+        margin: 0 0 10px 0;
+    }
+
     .settings-section.delete-section {
         border: 1px solid $error-color;
         background: rgba($error-color, 0.1);
@@ -1456,3 +1463,7 @@ body, html {
         font-weight: 600;
     }
 }
+
+// Credit ledger amounts: earnings and grants vs usage.
+.credit-positive { color: lighten($success-color, 25%); font-weight: 700; }
+.credit-negative { color: $error-color; font-weight: 700; }
