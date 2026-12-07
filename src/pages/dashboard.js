@@ -16,6 +16,7 @@ import SweepsDashboard from '../components/dashboard/views/sweeps/SweepsView';
 import AIModelsDashboard from '../components/dashboard/views/AiModelsView';
 import DatasetsDashboard from '../components/dashboard/views/DatasetsView';
 import GroupsDashboard from '../components/dashboard/views/GroupsView';
+import CreditsDashboard from '../components/dashboard/views/CreditsView';
 import UserSettingsDashboard from '../components/dashboard/views/UserSettingsView';
 import { logout } from '../redux/authSlice';
 import { LOGIN_PAGE } from '../routes';
@@ -46,6 +47,7 @@ const MENU = [
         section: 'User',
         items: [
             { view: 'groups', icon: 'fa-users', label: 'Groups', component: GroupsDashboard },
+            { view: 'credits', icon: 'fa-coins', label: 'Credits', component: CreditsDashboard },
             { view: 'settings', icon: 'fa-user-cog', label: 'Settings', component: UserSettingsDashboard },
         ],
     },
