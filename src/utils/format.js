@@ -51,6 +51,19 @@ const STATUS_CLASSES = {
     PASSED: 'completed',
     INCONCLUSIVE: 'cancelled',
     SKIPPED: 'inactive',
+    CHECKPOINT_REQUESTED: 'queued',
+    // plugins & unified operations (PLG02, PLG04, PLG06)
+    ENABLED: 'active',
+    INSTALLED: 'queued',
+    DISABLED: 'inactive',
+    DEGRADED: 'failed',
+    TIMED_OUT: 'failed',
+    // node lifecycle (S05)
+    SCHEDULABLE: 'active',
+    CORDONED: 'queued',
+    DRAINING: 'in-progress',
+    MAINTENANCE: 'inactive',
+    QUARANTINED: 'failed',
 };
 
 /** A node's reputation (0..1, from checks of its results on other nodes) with its record. */
