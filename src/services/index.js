@@ -12,4 +12,5 @@ export { pipelines } from './pipelines';
 export { sweeps, MAX_SWEEP_TRIALS, DURATION_METRIC } from './sweeps';
 export { credits, CREDIT_ENTRY_KINDS, formatCredits } from './credits';
 export { groups, SHARE_KINDS, GROUP_SHARED_LISTS, GROUP_ROLES } from './groups';
+export { plugins } from './plugins';
 export { openJobEvents, applyJobEvent, isCheckTask } from './jobEvents';

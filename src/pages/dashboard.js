@@ -17,6 +17,7 @@ import AIModelsDashboard from '../components/dashboard/views/AiModelsView';
 import DatasetsDashboard from '../components/dashboard/views/DatasetsView';
 import GroupsDashboard from '../components/dashboard/views/GroupsView';
 import CreditsDashboard from '../components/dashboard/views/CreditsView';
+import PluginsDashboard from '../components/dashboard/views/plugins/PluginsView';
 import UserSettingsDashboard from '../components/dashboard/views/UserSettingsView';
 import { logout } from '../redux/authSlice';
 import { LOGIN_PAGE } from '../routes';
@@ -26,7 +27,13 @@ const DEFAULT_VIEW = '3d-models';
 
 // The menu and the views in one table: view key (URL ?view=), icon, label, component.
 const MENU = [
-    { section: 'Servers', items: [{ view: 'servers', icon: 'fa-server', label: 'GPU Nodes', component: ServersDashboard }] },
+    {
+        section: 'Servers',
+        items: [
+            { view: 'servers', icon: 'fa-server', label: 'GPU Nodes', component: ServersDashboard },
+            { view: 'plugins', icon: 'fa-plug', label: 'Plugins & Ops', component: PluginsDashboard },
+        ],
+    },
     {
         section: '3D Stuff',
         items: [
