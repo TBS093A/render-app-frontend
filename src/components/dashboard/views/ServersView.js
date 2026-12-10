@@ -11,6 +11,7 @@ import { ShareWithGroup } from '../../ShareWithGroup';
 import { CopyButton, DetailRows, Message, Modal, StatusText, confirmed } from '../../ui';
 import { useSelection } from '../DashboardContext';
 import { deleteAction, useActionRunner, useModal, useCanManage } from '../common';
+import { HostTelemetryModal } from './HostTelemetryModal';
 
 const STATUS_POLL_MS = 15000;
 
@@ -116,8 +117,9 @@ const ServersDashboard = () => {
         open('token', await servers.rotateToken(server.id));
     });
 
-    const actions = (server) =>
-        owns(server)
+    const actions = (server) => [
+        { label: 'Telemetry', onClick: () => open('telemetry', server) },
+        ...(owns(server)
             ? [
                   { label: 'Edit', onClick: () => open('edit', server) },
                   { label: 'Rotate token', onClick: rotate },
@@ -128,7 +130,8 @@ const ServersDashboard = () => {
                       onClick: run(deleteAction(list, { label: 'Node', selectedId, select })),
                   },
               ]
-            : [];
+            : []),
+    ];
 
     const renderDetails = (server) => (
         <>
@@ -140,6 +143,7 @@ const ServersDashboard = () => {
                     ['Description', server.description],
                     ['Type', server.worker_type ? `${server.type} (${server.worker_type})` : server.type],
                     ['Status', <StatusText status={server.status} />],
+                    ['Lifecycle', server.lifecycle_state || 'SCHEDULABLE'],
                     ['Last heartbeat', `${formatAgo(server.last_heartbeat_at)} (${formatDate(server.last_heartbeat_at)})`],
                     ['GPU', formatGpu(server.gpu)],
                     ['RAM', server.ram],
@@ -190,6 +194,7 @@ const ServersDashboard = () => {
                     )}
                     {modal.type === 'token' && <TokenReveal server={modal.item} />}
                     {modal.type === 'share' && <ShareWithGroup kind="servers" objectId={modal.item.id} objectName={modal.item.name} />}
+                    {modal.type === 'telemetry' && <HostTelemetryModal server={modal.item} />}
                 </Modal>
             )}
         </>
