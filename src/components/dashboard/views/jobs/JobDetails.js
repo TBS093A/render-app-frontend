@@ -56,7 +56,62 @@ function Verification({ task }) {
     );
 }
 
+function ExecutorLinks({ executors }) {
+    const { open } = useDashboard();
+    if (!Array.isArray(executors) || executors.length === 0) return '-';
+    return (
+        <div className="executor-tags">
+            {executors.map((exec) => (
+                <button
+                    key={exec.server_id}
+                    type="button"
+                    className={`executor-tag executor-tag--link${exec.active ? ' is-active' : ''}`}
+                    onClick={() => open('servers', exec.server_id)}
+                    title={`Open GPU node ${exec.server_name}`}
+                >
+                    <span>{exec.server_name}</span>
+                    {exec.site && <span className="executor-tag__meta">({exec.site})</span>}
+                    {exec.gpu_uuids?.length > 0 && (
+                        <code className="executor-tag__meta">
+                            {exec.gpu_uuids.map((u) => shortId(u)).join(', ')}
+                        </code>
+                    )}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+function AttemptExecutorLine({ attempt }) {
+    const { open } = useDashboard();
+    if (!attempt?.server_id) return null;
+    const label = attempt.server_name || `Node #${attempt.server_id}`;
+    return (
+        <div className="task-executor">
+            <span>Executor: </span>
+            <button type="button" className="link-button" onClick={() => open('servers', attempt.server_id)}>
+                <strong>{label}</strong>
+            </button>
+            {attempt.server_site && <span className="task-spec"> ({attempt.server_site})</span>}
+            {attempt.allocated_gpu_uuids?.length > 0 && (
+                <span className="task-spec">
+                    {' '}
+                    · GPU: {attempt.allocated_gpu_uuids.map((u) => <code key={u}>{shortId(u)}</code>)}
+                </span>
+            )}
+            {attempt.allocated_cpu_cores > 0 && (
+                <span className="task-spec"> · {attempt.allocated_cpu_cores} CPU</span>
+            )}
+            {attempt.allocated_ram_mb > 0 && (
+                <span className="task-spec"> · {attempt.allocated_ram_mb} MiB RAM</span>
+            )}
+        </div>
+    );
+}
+
 function TaskRow({ jobId, task, checked }) {
+    const attempts = task.attempt_list || [];
+    const latest = attempts[attempts.length - 1];
     return (
         <div className={`task-row${checked ? ' check-task' : ''}`}>
             <div className="task-info">
@@ -68,6 +123,16 @@ function TaskRow({ jobId, task, checked }) {
                     <StatusText status={task.status} /> - attempts: {task.attempts}
                     <Verification task={task} />
                 </div>
+                <AttemptExecutorLine attempt={latest} />
+                {attempts.length > 1 && (
+                    <div className="task-attempt-history">
+                        {attempts.map((a) => (
+                            <span key={a.id} className="task-attempt-chip">
+                                #{a.id} {a.server_name || (a.server_id ? `Node #${a.server_id}` : 'unassigned')} ({a.status})
+                            </span>
+                        ))}
+                    </div>
+                )}
                 <div className="task-progress">
                     <div className="progress-bar">
                         <div className="progress-fill" style={{ width: formatPercent(task.progress) }} />
@@ -201,6 +266,7 @@ export function JobDetails({ jobId, onCancel, onChange }) {
                 rows={[
                     ['Workload', job.workload_type],
                     ['Status', <StatusText status={job.status} />],
+                    ['Executed on', <ExecutorLinks executors={job.executors} />],
                     ['Progress', <ProgressBar value={job.progress} />],
                     ['Updates', CONNECTION_LABELS[connection]],
                     ['Priority', job.priority],

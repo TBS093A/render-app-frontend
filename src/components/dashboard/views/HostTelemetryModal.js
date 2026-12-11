@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { apiErrorMessage, telemetry } from '../../../services';
-import { formatDate } from '../../../utils/format';
+import { formatDate, formatPercent, shortId } from '../../../utils/format';
 import { DetailRows, Message, StatusText } from '../../ui';
+import { useDashboard } from '../DashboardContext';
 
 const formatMetricValue = (value, suffix = '') => {
     if (value === 'unsupported' || value === null || value === undefined) return 'unsupported';
@@ -16,6 +17,7 @@ const formatMetricValue = (value, suffix = '') => {
  * attempt_id, and multiline tracebacks correlated with trace_id/operation_id.
  */
 export function HostTelemetryModal({ server }) {
+    const { open: openTab } = useDashboard();
     const [summary, setSummary] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -54,6 +56,7 @@ export function HostTelemetryModal({ server }) {
 
     const metrics = summary?.metrics || {};
     const gpuMetrics = metrics.gpu;
+    const activeWorkloads = summary?.active_workloads || [];
     const alerts = summary?.alerts || [];
     const logs = summary?.logs || [];
 
@@ -121,6 +124,42 @@ export function HostTelemetryModal({ server }) {
                         </table>
                     ) : (
                         <p>No GPU samples ingested yet.</p>
+                    )}
+
+                    <h3>Active Workloads ({activeWorkloads.length})</h3>
+                    {activeWorkloads.length === 0 ? (
+                        <p>No active workloads running on this host.</p>
+                    ) : (
+                        <table className="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Workload</th>
+                                    <th>Job</th>
+                                    <th>Status</th>
+                                    <th>Progress</th>
+                                    <th>Allocated GPUs</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {activeWorkloads.map((w) => (
+                                    <tr key={w.attempt_id}>
+                                        <td>{w.workload_type}</td>
+                                        <td>
+                                            <button type="button" className="link-button" onClick={() => openTab('jobs', w.job_id)}>
+                                                <code>{shortId(w.job_id)}</code> (task #{w.task_index})
+                                            </button>
+                                        </td>
+                                        <td><StatusText status={w.status} /></td>
+                                        <td>{formatPercent(w.progress)}</td>
+                                        <td>
+                                            {w.allocated_gpu_uuids?.length
+                                                ? w.allocated_gpu_uuids.map((u) => <code key={u} style={{ marginRight: 6 }}>{u}</code>)
+                                                : '-'}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
                     )}
 
                     <h3>Hardware &amp; Operational Alerts</h3>

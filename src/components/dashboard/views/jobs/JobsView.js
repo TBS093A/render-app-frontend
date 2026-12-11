@@ -14,10 +14,38 @@ import { JobForm } from './JobForm';
 
 const LIST_POLL_MS = 10000;
 
+const formatExecutors = (executors) => {
+    if (!Array.isArray(executors) || executors.length === 0) return '-';
+    return executors
+        .map((exec) => {
+            const gpuCount = exec.gpu_uuids?.length || 0;
+            return gpuCount > 0 ? `${exec.server_name} (${gpuCount} GPU)` : exec.server_name;
+        })
+        .join(', ');
+};
+
 const columns = [
     { label: 'Job', value: (job) => shortId(job.id) },
     { label: 'Workload', value: (job) => job.workload_type },
     { label: 'Status', value: (job) => job.status, render: (job) => <StatusText status={job.status} /> },
+    {
+        label: 'Executor',
+        value: (job) => formatExecutors(job.executors),
+        render: (job) => {
+            const execs = job.executors || [];
+            if (!execs.length) return <span className="executor-empty">-</span>;
+            return (
+                <div className="executor-tags">
+                    {execs.map((exec) => (
+                        <span key={exec.server_id} className={`executor-tag${exec.active ? ' is-active' : ''}`}>
+                            {exec.server_name}
+                            {exec.gpu_uuids?.length > 0 ? ` · ${exec.gpu_uuids.length} GPU` : ''}
+                        </span>
+                    ))}
+                </div>
+            );
+        },
+    },
     { label: 'Progress', value: (job) => job.progress, render: (job) => <ProgressBar value={job.progress} /> },
     { label: 'Created', value: (job) => formatDate(job.created_at) },
 ];
