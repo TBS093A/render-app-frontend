@@ -4,6 +4,8 @@ import { formatDate, formatPercent, shortId } from '../../../utils/format';
 import { DetailRows, Message, StatusText } from '../../ui';
 import { useDashboard } from '../DashboardContext';
 
+const LIVE_REFRESH_MS = 10000;
+
 const formatMetricValue = (value, suffix = '') => {
     if (value === 'unsupported' || value === null || value === undefined) return 'unsupported';
     return `${value}${suffix}`;
@@ -26,7 +28,6 @@ export function HostTelemetryModal({ server }) {
     const [traceError, setTraceError] = useState(null);
 
     const load = useCallback(async () => {
-        setLoading(true);
         setError(null);
         try {
             const res = await telemetry.hostSummary(server.id);
@@ -38,8 +39,11 @@ export function HostTelemetryModal({ server }) {
         }
     }, [server.id]);
 
+    // live: the node reports a new sample with every heartbeat
     useEffect(() => {
         load();
+        const timer = setInterval(load, LIVE_REFRESH_MS);
+        return () => clearInterval(timer);
     }, [load]);
 
     const inspectTrace = async (id) => {
