@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { apiErrorMessage, plugins } from '../../../../services';
 import { formatAgo, formatPercent } from '../../../../utils/format';
 import { DetailRows, Message, Modal, StatusText, confirmed } from '../../../ui';
+import { AvailablePluginsPanel } from './AvailablePluginsPanel';
 import { PluginErrorBoundary } from './PluginErrorBoundary';
 import { SchemaOperationForm } from './SchemaOperationForm';
 
@@ -68,7 +69,7 @@ function PluginListPanel({ items, onRefresh, onRunOperation, onNotice }) {
     };
 
     if (!items.length) {
-        return <p>No plugins registered yet. Register a plugin via POST /plugins/register.</p>;
+        return <p>No plugins installed yet. Install one from the "Available on GitHub" tab.</p>;
     }
 
     return (
@@ -303,6 +304,9 @@ function PluginsViewInner() {
                     <button type="button" onClick={() => setTab('plugins')} disabled={tab === 'plugins'}>
                         Plugins ({pluginItems.length})
                     </button>
+                    <button type="button" onClick={() => setTab('available')} disabled={tab === 'available'}>
+                        Available on GitHub
+                    </button>
                     <button type="button" onClick={() => setTab('operations')} disabled={tab === 'operations'}>
                         Operations ({operations.length})
                     </button>
@@ -323,6 +327,8 @@ function PluginsViewInner() {
                     onNotice={setNotice}
                 />
             )}
+
+            {tab === 'available' && <AvailablePluginsPanel onInstalled={refresh} onNotice={setNotice} />}
 
             {!loading && tab === 'operations' && (
                 <OperationsTimelinePanel operations={operations} onRefresh={refresh} onNotice={setNotice} />
