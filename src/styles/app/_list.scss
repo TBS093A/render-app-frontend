@@ -169,15 +169,15 @@
             background: rgba(255, 255, 255, 0.05);
 
             td:first-child {
-                box-shadow: inset 3px 0 0 $xg-green-bright;
+                box-shadow: inset 3px 0 0 $xg-accent-bright;
             }
         }
 
         &.selected {
-            background: rgba($xg-green-bright, 0.09);
+            background: rgba($xg-accent-rgb,0.09);
 
             td:first-child {
-                box-shadow: inset 3px 0 0 $xg-green-bright;
+                box-shadow: inset 3px 0 0 $xg-accent-bright;
             }
         }
     }

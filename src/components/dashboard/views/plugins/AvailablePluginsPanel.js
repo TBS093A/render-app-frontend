@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { apiErrorMessage, plugins } from '../../../../services';
-import { Message } from '../../../ui';
+import { Badge, EmptyState, Message, Skeleton } from '../../../ui';
+import { accentStyle } from '../../plugins/accent';
 
 /**
  * Plugins offered from GitHub (xgpu-plugin-* repositories with plugin.manifest.json): install a
@@ -45,65 +46,55 @@ export function AvailablePluginsPanel({ onInstalled, onNotice }) {
         }
     };
 
-    if (loading) return <p>Looking for plugins on GitHub...</p>;
-    if (error) {
-        return (
-            <Message type="error">
-                Cannot list GitHub plugins: {error}{' '}
-                <button type="button" onClick={load}>
-                    Retry
-                </button>
-            </Message>
-        );
-    }
+    if (loading) return <Skeleton lines={4} />;
+    if (error) return <Message action={{ label: 'Retry', onClick: load }}>Cannot list GitHub plugins: {error}</Message>;
     if (!items.length) {
-        return <p>No xgpu-plugin-* repositories with a plugin.manifest.json were found.</p>;
+        return <EmptyState icon="fa-code-branch" title="No plugins found on GitHub." text="Plugins are xgpu-plugin-* repositories with a plugin.manifest.json." />;
     }
 
     return (
-        <div className="plugins-available">
+        <div className="plugin-tiles">
             {items.map((item) => {
                 const installed = Boolean(item.installed_version);
+                const current = installed && !item.update_available;
                 const label = !installed ? 'Install' : item.update_available ? `Upgrade to ${item.version}` : 'Installed';
                 return (
-                    <div
-                        key={item.repo}
-                        style={{ border: '1px solid #333', borderRadius: 6, padding: 14, marginBottom: 12 }}
-                    >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-                            <div>
-                                <strong>{item.name}</strong> <code>{item.plugin_id}@{item.version}</code>{' '}
-                                <span>({item.kind})</span>
-                                <div style={{ fontSize: '0.85em', opacity: 0.8 }}>
-                                    <a href={item.url} target="_blank" rel="noreferrer">
-                                        {item.repo}
-                                    </a>{' '}
-                                    @ <code>{item.ref}</code>
-                                    {!item.is_release && ' (no release yet: default branch)'}
-                                    {installed && ` | installed ${item.installed_version} (${item.state})`}
-                                </div>
+                    <article key={item.repo} className="xg-card plugin-tile" style={accentStyle(item.accent)}>
+                        <header className="plugin-tile__header">
+                            <span className="plugin-tile__icon" aria-hidden="true">
+                                <i className="fas fa-plug" />
+                            </span>
+                            <div className="plugin-tile__title">
+                                <h2>{item.name}</h2>
+                                <code>
+                                    {item.plugin_id}@{item.version}
+                                </code>
                             </div>
-                            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                                <input
-                                    type="url"
-                                    placeholder="Service URL, e.g. http://xgpu-infra:8000"
-                                    aria-label={`Service URL of ${item.plugin_id}`}
-                                    value={baseUrls[item.repo] || ''}
-                                    onChange={(e) => setBaseUrls({ ...baseUrls, [item.repo]: e.target.value })}
-                                    disabled={installed && !item.update_available}
-                                    style={{ minWidth: 260 }}
-                                />
-                                <button
-                                    type="button"
-                                    disabled={busyRepo === item.repo || (installed && !item.update_available)}
-                                    onClick={() => install(item)}
-                                >
-                                    {label}
-                                </button>
-                            </div>
-                        </div>
-                        {item.description && <p style={{ fontSize: '0.85em', marginTop: 6 }}>{item.description}</p>}
-                    </div>
+                            {installed && <Badge tone={item.update_available ? 'warning' : 'success'}>installed {item.installed_version}</Badge>}
+                        </header>
+                        {item.description && <p className="plugin-tile__description">{item.description}</p>}
+                        <p className="xg-help">
+                            <a href={item.url} target="_blank" rel="noreferrer">
+                                {item.repo}
+                            </a>{' '}
+                            @ <code>{item.ref}</code>
+                            {!item.is_release && ' (no release yet: default branch)'} · {item.kind}
+                        </p>
+                        <footer className="plugin-tile__install">
+                            <input
+                                type="url"
+                                className="xg-input"
+                                placeholder="Service URL, e.g. http://xgpu-infra:8000"
+                                aria-label={`Service URL of ${item.plugin_id}`}
+                                value={baseUrls[item.repo] || ''}
+                                onChange={(e) => setBaseUrls({ ...baseUrls, [item.repo]: e.target.value })}
+                                disabled={current}
+                            />
+                            <button type="button" className="xg-btn" disabled={busyRepo === item.repo || current} onClick={() => install(item)}>
+                                {label}
+                            </button>
+                        </footer>
+                    </article>
                 );
             })}
         </div>

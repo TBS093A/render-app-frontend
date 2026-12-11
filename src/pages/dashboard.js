@@ -7,31 +7,58 @@ import { Brand } from '../components/brand/Cube';
 import { Badge, PageHeader } from '../components/ui';
 import { DashboardProvider, useDashboard } from '../components/dashboard/DashboardContext';
 import { DEFAULT_VIEW, MENU, pageOf } from '../components/dashboard/menu';
+import { PluginUiProvider, usePluginUi } from '../components/dashboard/plugins/PluginUiContext';
 import { logout, selectCurrentUser } from '../redux/authSlice';
 import { DASHBOARD_PATH, LOGIN_PAGE } from '../routes';
 
+// Plugin sections go before this core section.
+const PLUGINS_BEFORE = 'Organization';
+
+function NavSection({ section, items, onOpen, view, plugin, style }) {
+    const entries = (
+        <>
+            <div className="xg-nav__section">
+                {plugin && <span className="xg-nav__plugin-dot" aria-hidden="true" />}
+                {section}
+            </div>
+            {items.map((item) => (
+                <button
+                    key={item.view}
+                    type="button"
+                    className="xg-nav__item"
+                    aria-current={item.view === view ? 'page' : undefined}
+                    onClick={() => onOpen(item.view)}
+                >
+                    <i className={`fas ${item.icon}`} aria-hidden="true" />
+                    <span className="xg-nav__label">{item.label}</span>
+                </button>
+            ))}
+        </>
+    );
+    if (!plugin) return entries;
+    return (
+        <div className="xg-nav__group xg-nav__group--plugin" style={style} title={`${plugin.name} (plugin)`}>
+            {entries}
+        </div>
+    );
+}
+
 function SideNav({ onNavigate }) {
     const { view, open } = useDashboard();
+    const { sections: pluginSections } = usePluginUi();
+    const onOpen = (target) => {
+        open(target);
+        onNavigate();
+    };
+    const pluginNav = pluginSections.map((entry) => (
+        <NavSection key={`${entry.plugin.plugin_id}:${entry.section}`} {...entry} view={view} onOpen={onOpen} />
+    ));
     return (
         <nav id="app-nav" className="app-sidebar xg-nav" aria-label="Dashboard">
             {MENU.map(({ section, items }) => (
                 <React.Fragment key={section}>
-                    <div className="xg-nav__section">{section}</div>
-                    {items.map((item) => (
-                        <button
-                            key={item.view}
-                            type="button"
-                            className="xg-nav__item"
-                            aria-current={item.view === view ? 'page' : undefined}
-                            onClick={() => {
-                                open(item.view);
-                                onNavigate();
-                            }}
-                        >
-                            <i className={`fas ${item.icon}`} aria-hidden="true" />
-                            <span className="xg-nav__label">{item.label}</span>
-                        </button>
-                    ))}
+                    {section === PLUGINS_BEFORE && pluginNav}
+                    <NavSection section={section} items={items} view={view} onOpen={onOpen} />
                 </React.Fragment>
             ))}
         </nav>
@@ -94,8 +121,12 @@ function Dashboard() {
             <SideNav onNavigate={() => setNavOpen(false)} />
             <button type="button" className="app-backdrop" aria-label="Close navigation" tabIndex={-1} onClick={() => setNavOpen(false)} />
             <main id="main" className="app-main dashboard-content" tabIndex={-1}>
-                <div className="app-main__inner">
-                    <PageHeader eyebrow={page.section} title={page.label} lead={page.lead} />
+                <div className={`app-main__inner${page.plugin ? ' plugin-scope' : ''}`} style={page.accentStyle}>
+                    <PageHeader
+                        eyebrow={page.plugin ? `${page.plugin.name} · ${page.section}` : page.section}
+                        title={page.label}
+                        lead={page.lead}
+                    />
                     <View key={view} />
                 </div>
             </main>
@@ -103,11 +134,21 @@ function Dashboard() {
     );
 }
 
-const DashboardPage = ({ location }) => (
-    <RequireAuth>
-        <DashboardProvider location={location} defaultView={DEFAULT_VIEW} resolvePage={pageOf}>
+/** Pages of plugin views (plugin:<id>:<page>) come from the plugins' ui, the rest from the menu. */
+function DashboardRoot({ location }) {
+    const { resolve } = usePluginUi();
+    return (
+        <DashboardProvider location={location} defaultView={DEFAULT_VIEW} resolvePage={(view) => resolve(view) || pageOf(view)}>
             <Dashboard />
         </DashboardProvider>
+    );
+}
+
+const DashboardPage = ({ location }) => (
+    <RequireAuth>
+        <PluginUiProvider>
+            <DashboardRoot location={location} />
+        </PluginUiProvider>
     </RequireAuth>
 );
 

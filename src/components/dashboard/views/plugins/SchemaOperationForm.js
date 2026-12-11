@@ -1,165 +1,141 @@
 import React, { useMemo, useState } from 'react';
 import { apiErrorMessage } from '../../../../services';
-import { Message } from '../../../ui';
+import { Field } from '../../../forms/Field';
+import { Badge, Message } from '../../../ui';
+
+const humanize = (key) => String(key).replace(/[_.]+/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+
+function initialValue(def, given) {
+    if (given !== undefined && given !== null) {
+        return def?.type === 'object' || def?.type === 'array' ? JSON.stringify(given, null, 2) : given;
+    }
+    if (def?.default !== undefined) return def.default;
+    if (def?.type === 'boolean') return false;
+    if (Array.isArray(def?.enum) && def.enum.length > 0) return def.enum[0];
+    return '';
+}
+
+/** The typed input of an operation from the form values; throws a readable Error on a bad value. */
+function inputOf(properties, required, values) {
+    const input = {};
+    Object.entries(properties).forEach(([key, def]) => {
+        const raw = values[key];
+        if (raw === '' || raw === null || raw === undefined) {
+            if (required.has(key)) throw new Error(`${humanize(key)} is required`);
+            return;
+        }
+        if (def?.type === 'integer') input[key] = parseInt(raw, 10);
+        else if (def?.type === 'number') input[key] = Number(raw);
+        else if (def?.type === 'boolean') input[key] = Boolean(raw);
+        else if (def?.type === 'object' || def?.type === 'array') {
+            try {
+                input[key] = typeof raw === 'string' ? JSON.parse(raw) : raw;
+            } catch (error) {
+                throw new Error(`${humanize(key)}: not valid JSON (${error.message})`);
+            }
+        } else input[key] = String(raw);
+    });
+    return input;
+}
+
+function SchemaField({ name, field, def, required, value, onChange }) {
+    const label = `${def?.title || humanize(field)}${required ? ' *' : ''}`;
+    const common = { name, label, value, onChange, help: def?.description };
+    if (Array.isArray(def?.enum)) {
+        return <Field {...common} type="select" options={def.enum.map((option) => ({ value: option, label: String(option) }))} />;
+    }
+    if (def?.type === 'boolean') return <Field {...common} type="checkbox" />;
+    if (def?.type === 'object' || def?.type === 'array') {
+        return <Field {...common} type="textarea" spellCheck={false} placeholder={def.type === 'array' ? '[]' : '{}'} help={def?.description || 'JSON'} />;
+    }
+    return <Field {...common} type={def?.type === 'integer' || def?.type === 'number' ? 'number' : 'text'} />;
+}
 
 /**
- * Safe, trusted, declarative form renderer built strictly from an operation's JSON Schema (PLG06).
- * Never evaluates remote code or arbitrary JS.
+ * Form of a plugin operation, generated from its input JSON Schema (PLG06); never evaluates
+ * remote code. `initial` prefills fields (e.g. from a table row); onSubmit({ operation_name,
+ * input, idempotency_key }) may throw, the error is shown in the form.
  */
-export function SchemaOperationForm({ operation, onSubmit, onCancel }) {
+export function SchemaOperationForm({ operation, onSubmit, onCancel, initial = {}, title, submitLabel, compact = false }) {
     const schema = operation?.input_schema || {};
     const properties = useMemo(() => schema.properties || {}, [schema]);
-    const requiredSet = useMemo(() => new Set(schema.required || []), [schema]);
-
-    const [values, setValues] = useState(() => {
-        const init = {};
-        Object.entries(properties).forEach(([key, def]) => {
-            if (def?.default !== undefined) {
-                init[key] = def.default;
-            } else if (def?.type === 'boolean') {
-                init[key] = false;
-            } else if (Array.isArray(def?.enum) && def.enum.length > 0) {
-                init[key] = def.enum[0];
-            } else {
-                init[key] = '';
-            }
-        });
-        return init;
-    });
+    const required = useMemo(() => new Set(schema.required || []), [schema]);
+    const [values, setValues] = useState(() =>
+        Object.fromEntries(Object.entries(properties).map(([key, def]) => [key, initialValue(def, initial[key])])),
+    );
     const [idempotencyKey, setIdempotencyKey] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState(null);
 
-    const setField = (key, val) => setValues((prev) => ({ ...prev, [key]: val }));
-
     const handleSubmit = async (event) => {
         event.preventDefault();
         setError(null);
-        const input = {};
+        let input;
         try {
-            for (const [key, def] of Object.entries(properties)) {
-                const raw = values[key];
-                const isEmpty = raw === '' || raw === null || raw === undefined;
-                if (isEmpty) {
-                    if (requiredSet.has(key)) {
-                        throw new Error(`Field "${key}" is required`);
-                    }
-                    continue;
-                }
-                if (def?.type === 'integer') {
-                    input[key] = parseInt(raw, 10);
-                } else if (def?.type === 'number') {
-                    input[key] = Number(raw);
-                } else if (def?.type === 'boolean') {
-                    input[key] = Boolean(raw);
-                } else if (def?.type === 'object' || def?.type === 'array') {
-                    input[key] = typeof raw === 'string' ? JSON.parse(raw) : raw;
-                } else {
-                    input[key] = String(raw);
-                }
-            }
-        } catch (parseErr) {
-            setError(parseErr.message);
+            input = inputOf(properties, required, values);
+        } catch (parseError) {
+            setError(parseError.message);
             return;
         }
-
         setSubmitting(true);
         try {
-            await onSubmit({
-                operation_name: operation.name,
-                input,
-                idempotency_key: idempotencyKey.trim() || undefined,
-            });
+            await onSubmit({ operation_name: operation.name, input, idempotency_key: idempotencyKey.trim() || undefined });
         } catch (err) {
-            setError(apiErrorMessage(err));
+            setError(err?.response ? apiErrorMessage(err) : err.message || String(err));
         } finally {
             setSubmitting(false);
         }
     };
 
     return (
-        <form className="form" onSubmit={handleSubmit}>
-            <h2>RUN OPERATION: {operation.name}</h2>
-            <p>{operation.description || operation.summary}</p>
-            <p style={{ fontSize: '0.85em', opacity: 0.8 }}>
-                Mode: <strong>{operation.mode}</strong> | Mutating: <strong>{operation.mutating ? 'yes' : 'no'}</strong> |
-                Scopes: <code>{(operation.required_scopes || []).join(', ')}</code>
-            </p>
+        <form className="form operation-form" onSubmit={handleSubmit}>
+            {title !== null && <h2>{title || operation.summary || operation.name}</h2>}
+            {!compact && (
+                <>
+                    {operation.description && <p className="xg-help">{operation.description}</p>}
+                    <div className="operation-form__meta">
+                        <code>{operation.name}</code>
+                        <Badge>{operation.mode}</Badge>
+                        {operation.mutating && <Badge tone="warning">changes state</Badge>}
+                        {operation.approval_required && <Badge tone="danger">needs approval</Badge>}
+                    </div>
+                </>
+            )}
             {error && <Message type="error">{error}</Message>}
-
-            {Object.entries(properties).map(([key, def]) => {
-                const isReq = requiredSet.has(key);
-                const label = `${key}${isReq ? ' *' : ''}`;
-                if (Array.isArray(def?.enum)) {
-                    return (
-                        <label key={key} style={{ display: 'block', marginBottom: 10 }}>
-                            <span>{label}</span>
-                            <select value={values[key] ?? ''} onChange={(e) => setField(key, e.target.value)}>
-                                {def.enum.map((opt) => (
-                                    <option key={opt} value={opt}>
-                                        {opt}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                    );
-                }
-                if (def?.type === 'boolean') {
-                    return (
-                        <label key={key} style={{ display: 'block', marginBottom: 10 }}>
-                            <input
-                                type="checkbox"
-                                checked={Boolean(values[key])}
-                                onChange={(e) => setField(key, e.target.checked)}
-                            />{' '}
-                            {label}
-                        </label>
-                    );
-                }
-                if (def?.type === 'object' || def?.type === 'array') {
-                    return (
-                        <label key={key} style={{ display: 'block', marginBottom: 10 }}>
-                            <span>{label} (JSON)</span>
-                            <textarea
-                                rows={3}
-                                value={typeof values[key] === 'string' ? values[key] : JSON.stringify(values[key])}
-                                placeholder={def.type === 'array' ? '[]' : '{}'}
-                                onChange={(e) => setField(key, e.target.value)}
-                            />
-                        </label>
-                    );
-                }
-                return (
-                    <label key={key} style={{ display: 'block', marginBottom: 10 }}>
-                        <span>{label}</span>
-                        <input
-                            type={def?.type === 'integer' || def?.type === 'number' ? 'number' : 'text'}
-                            required={isReq}
-                            value={values[key] ?? ''}
-                            onChange={(e) => setField(key, e.target.value)}
-                        />
-                    </label>
-                );
-            })}
-
-            <label style={{ display: 'block', marginBottom: 12 }}>
-                <span>Idempotency key (optional)</span>
-                <input
-                    type="text"
-                    value={idempotencyKey}
-                    placeholder="e.g. sync-lab-001"
-                    onChange={(e) => setIdempotencyKey(e.target.value)}
+            {Object.entries(properties).map(([key, def]) => (
+                <SchemaField
+                    key={key}
+                    name={`${operation.name}-${key}`}
+                    field={key}
+                    def={def}
+                    required={required.has(key)}
+                    value={values[key]}
+                    onChange={(value) => setValues((current) => ({ ...current, [key]: value }))}
                 />
-            </label>
-
-            <div style={{ display: 'flex', gap: 8 }}>
-                <button type="submit" disabled={submitting}>
-                    {submitting ? 'SUBMITTING...' : 'EXECUTE'}
+            ))}
+            {!Object.keys(properties).length && <p className="xg-help">This operation takes no input.</p>}
+            {!compact && operation.mutating && (
+                <Field
+                    name={`${operation.name}-idempotency_key`}
+                    label="Idempotency key"
+                    value={idempotencyKey}
+                    onChange={setIdempotencyKey}
+                    placeholder="e.g. sync-lab-001"
+                    help="Optional: a retry with the same key runs the operation once."
+                />
+            )}
+            <div className="xg-btn-row">
+                <button type="submit" disabled={submitting} className="xg-btn">
+                    {submitting ? 'RUNNING…' : submitLabel || (operation.mutating ? 'RUN' : 'SHOW')}
                 </button>
-                <button type="button" onClick={onCancel}>
-                    CANCEL
-                </button>
+                {onCancel && (
+                    <button type="button" className="xg-btn xg-btn--secondary" onClick={onCancel}>
+                        Cancel
+                    </button>
+                )}
             </div>
         </form>
     );
 }
+
+export default SchemaOperationForm;

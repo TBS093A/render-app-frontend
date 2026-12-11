@@ -112,8 +112,8 @@
         height: 34px;
         flex-shrink: 0;
         border-radius: $xg-radius-md;
-        background: rgba($xg-green-bright, 0.12);
-        color: $xg-green-bright;
+        background: rgba($xg-accent-rgb,0.12);
+        color: $xg-accent-bright;
     }
 
     span {
@@ -139,7 +139,7 @@
 
     &:hover {
         border-color: $xg-border-brand;
-        background: rgba($xg-green-bright, 0.05);
+        background: rgba($xg-accent-rgb,0.05);
     }
 }
 
@@ -316,13 +316,13 @@
 
     &__line {
         fill: none;
-        stroke: $xg-green-bright;
+        stroke: $xg-accent-bright;
         stroke-width: 2;
         stroke-linejoin: round;
     }
 
     &__dot {
-        fill: $xg-green-bright;
+        fill: $xg-accent-bright;
     }
 
     figcaption {
@@ -437,9 +437,9 @@
     white-space: nowrap;
 
     &.is-busy {
-        color: $xg-green-bright;
-        background: rgba($xg-green-bright, 0.12);
-        border: 1px solid rgba($xg-green-bright, 0.35);
+        color: $xg-accent-bright;
+        background: rgba($xg-accent-rgb,0.12);
+        border: 1px solid rgba($xg-accent-rgb,0.35);
     }
 
     &.is-idle {
@@ -479,23 +479,23 @@
     align-items: center;
     gap: 6px;
     padding: 3px 8px;
-    background: rgba($xg-green-bright, 0.08);
-    border: 1px solid rgba($xg-green-bright, 0.3);
+    background: rgba($xg-accent-rgb,0.08);
+    border: 1px solid rgba($xg-accent-rgb,0.3);
     border-radius: $xg-radius-sm;
     color: $xg-text;
     font-size: $xg-text-xs;
     cursor: pointer;
 
     &:hover {
-        border-color: $xg-green-bright;
-        background: rgba($xg-green-bright, 0.16);
+        border-color: $xg-accent-bright;
+        background: rgba($xg-accent-rgb,0.16);
     }
 
     &__dot {
         width: 6px;
         height: 6px;
         border-radius: 50%;
-        background: $xg-green-bright;
+        background: $xg-accent-bright;
     }
 
     &__id {
@@ -504,7 +504,7 @@
 
     &__pct {
         font-variant-numeric: tabular-nums;
-        color: $xg-green-bright;
+        color: $xg-accent-bright;
         font-weight: $xg-weight-semibold;
     }
 }
@@ -565,15 +565,15 @@
     font-size: $xg-text-xs;
 
     &.is-active {
-        border-color: rgba($xg-green-bright, 0.45);
-        background: rgba($xg-green-bright, 0.1);
+        border-color: rgba($xg-accent-rgb,0.45);
+        background: rgba($xg-accent-rgb,0.1);
     }
 
     &--link {
         cursor: pointer;
 
         &:hover {
-            border-color: $xg-green-bright;
+            border-color: $xg-accent-bright;
         }
     }
 

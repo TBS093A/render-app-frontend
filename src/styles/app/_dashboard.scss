@@ -95,7 +95,7 @@
 
     .progress-fill {
         height: 100%;
-        background: linear-gradient(90deg, $xg-green, $xg-green-bright);
+        background: linear-gradient(90deg, $xg-accent, $xg-accent-bright);
         border-radius: inherit;
         transition: width $xg-duration $xg-ease;
     }
@@ -188,7 +188,7 @@
     background: none;
     border: none;
     border-radius: $xg-radius-sm;
-    color: $xg-green-bright;
+    color: $xg-accent-bright;
     font: inherit;
     text-decoration: underline;
     text-underline-offset: 2px;
@@ -196,7 +196,7 @@
     @include focus-ring;
 
     &:hover {
-        color: $xg-green-soft;
+        color: $xg-accent-soft;
     }
 }
 
@@ -261,7 +261,7 @@
         overflow-wrap: anywhere;
 
         &:hover {
-            color: $xg-green-bright;
+            color: $xg-accent-bright;
         }
     }
 }
@@ -399,11 +399,11 @@
     }
 
     .best-trial td {
-        background: rgba($xg-green-bright, 0.09);
+        background: rgba($xg-accent-rgb,0.09);
         font-weight: $xg-weight-semibold;
 
         &:first-child {
-            box-shadow: inset 3px 0 0 $xg-green-bright;
+            box-shadow: inset 3px 0 0 $xg-accent-bright;
         }
     }
 }
@@ -499,14 +499,244 @@
     gap: $xg-space-4;
 }
 
-.plugins-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+.plugins-dashboard__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $xg-space-3;
+
+    .xg-tabs {
+        flex: 1;
+    }
+}
+
+// A plugin's own navigation section: its accent on the label, the icons and the selection.
+.xg-nav__group--plugin {
+    position: relative;
+    margin-top: $xg-space-3;
+    padding-top: $xg-space-1;
+    border-left: 2px solid rgba($xg-accent-rgb, 0.55);
+    background: linear-gradient(90deg, rgba($xg-accent-rgb, 0.08), transparent 70%);
+    border-radius: 0 $xg-radius-md $xg-radius-md 0;
+
+    .xg-nav__section {
+        display: flex;
+        align-items: center;
+        gap: $xg-space-2;
+        margin-top: $xg-space-2;
+        color: $xg-accent-soft;
+    }
+}
+
+.xg-nav__plugin-dot {
+    width: 8px;
+    height: 8px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: $xg-accent-bright;
+    box-shadow: 0 0 0 3px rgba($xg-accent-rgb, 0.2);
+}
+
+// A plugin page: the accent across the top of the page and behind its header.
+.plugin-scope {
+    position: relative;
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0 0 auto;
+        height: 3px;
+        background: linear-gradient(90deg, $xg-accent-bright, rgba($xg-accent-rgb, 0));
+    }
+
+    > .xg-page-header {
+        padding: $xg-space-4 $xg-space-5;
+        border: 1px solid rgba($xg-accent-rgb, 0.3);
+        border-radius: $xg-radius-lg;
+        background: linear-gradient(120deg, rgba($xg-accent-rgb, 0.16), rgba($xg-accent-rgb, 0.02) 60%);
+    }
+}
+
+.plugin-page {
+    display: flex;
+    flex-direction: column;
     gap: $xg-space-4;
 
-    > * {
-        @include card;
-        padding: $xg-space-4 !important;
+    &__toolbar {
+        display: flex;
+        align-items: center;
+        gap: $xg-space-3;
+
+        .xg-label {
+            margin: 0;
+        }
+    }
+}
+
+.plugin-stack {
+    display: flex;
+    flex-direction: column;
+    gap: $xg-space-4;
+}
+
+.plugin-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--plugin-grid-columns, 2), minmax(0, 1fr));
+    gap: $xg-space-4;
+
+    @media (max-width: 900px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.plugin-card {
+    min-width: 0;
+}
+
+.plugin-text {
+    margin: 0;
+}
+
+.plugin-markdown {
+    color: $xg-text-muted;
+
+    > :first-child {
+        margin-top: 0;
+    }
+
+    > :last-child {
+        margin-bottom: 0;
+    }
+
+    h3,
+    h4,
+    h5,
+    h6 {
+        color: $xg-text;
+        margin: $xg-space-4 0 $xg-space-2;
+    }
+
+    ul,
+    ol {
+        padding-left: $xg-space-5;
+    }
+}
+
+.plugin-button {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $xg-space-3;
+}
+
+.plugin-json {
+    display: inline-block;
+    max-width: 36ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+}
+
+.plugin-output {
+    max-height: 360px;
+    overflow: auto;
+}
+
+.operation-form {
+    &__meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: $xg-space-2;
+        margin-bottom: $xg-space-3;
+    }
+}
+
+.operation-steps {
+    padding-left: $xg-space-5;
+
+    &__step {
+        margin-bottom: $xg-space-1;
+    }
+}
+
+// Installed and available plugins, each tile in its plugin's accent.
+.plugin-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: $xg-space-4;
+}
+
+.plugin-tile {
+    display: flex;
+    flex-direction: column;
+    gap: $xg-space-3;
+    border-top: 3px solid $xg-accent-bright;
+
+    &__header {
+        display: flex;
+        align-items: center;
+        gap: $xg-space-3;
+    }
+
+    &__icon {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        flex-shrink: 0;
+        border-radius: $xg-radius-md;
+        background: rgba($xg-accent-rgb, 0.14);
+        border: 1px solid rgba($xg-accent-rgb, 0.4);
+        color: $xg-accent-bright;
+    }
+
+    &__title {
+        flex: 1;
+        min-width: 0;
+
+        h2 {
+            margin: 0;
+            font-size: $xg-text-lg;
+        }
+
+        code {
+            font-size: $xg-text-xs;
+            color: $xg-text-muted;
+        }
+    }
+
+    &__meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: $xg-space-2;
+    }
+
+    &__description {
+        margin: 0;
+        color: $xg-text-muted;
+    }
+
+    &__operations .xg-label {
+        display: block;
+        margin-bottom: $xg-space-2;
+    }
+
+    &__actions {
+        margin-top: auto;
+    }
+
+    &__install {
+        display: flex;
+        gap: $xg-space-2;
+        margin-top: auto;
+
+        input {
+            flex: 1;
+            min-width: 0;
+        }
     }
 }
 
