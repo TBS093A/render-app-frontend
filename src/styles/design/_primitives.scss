@@ -580,6 +580,8 @@
     &__label {
         flex: 1;
         @include truncate;
+        // overflow: hidden would clip diacritics above the line box (Ś, Ż).
+        padding-block: 2px;
     }
 
     &__count {
