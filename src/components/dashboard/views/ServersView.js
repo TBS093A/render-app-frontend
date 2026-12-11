@@ -143,31 +143,45 @@ const ServersDashboard = () => {
             : []),
     ];
 
-    const renderDetails = (server) => (
-        <>
-            <h3>GPU Node Details</h3>
-            <DetailRows
-                rows={[
-                    ['ID', server.id],
-                    ['Name', server.name],
-                    ['Description', server.description],
-                    ['Type', server.worker_type ? `${server.type} (${server.worker_type})` : server.type],
-                    ['Status', <StatusText status={server.status} />],
-                    ['Lifecycle', server.lifecycle_state || 'SCHEDULABLE'],
-                    ['Last heartbeat', `${formatAgo(server.last_heartbeat_at)} (${formatDate(server.last_heartbeat_at)})`],
-                    ['GPU', formatGpu(server.gpu)],
-                    ['RAM', server.ram],
-                    ['Capabilities', (server.capabilities || []).join(', ') || '-'],
-                    ['Site', server.site],
-                    ['Labels', server.labels ? JSON.stringify(server.labels) : '-'],
-                    ['Parallel tasks', server.tasks_limit],
-                    ['Shared', server.is_shared ? 'yes' : 'no'],
-                    ['Reputation', formatReputation(server)],
-                ]}
-            />
-            <GpuLivePanel server={server} onOpenJob={(jobId) => openTab('jobs', jobId)} />
-        </>
-    );
+    const renderDetails = (server) => {
+        const polled = list.items.find((item) => item.id === server.id);
+        const liveServer = polled
+            ? {
+                  ...server,
+                  status: polled.status,
+                  lifecycle_state: polled.lifecycle_state,
+                  last_heartbeat_at: polled.last_heartbeat_at,
+                  gpu: polled.gpu,
+                  last_metrics: polled.last_metrics,
+                  active_workloads: polled.active_workloads,
+              }
+            : server;
+        return (
+            <>
+                <h3>GPU Node Details</h3>
+                <DetailRows
+                    rows={[
+                        ['ID', liveServer.id],
+                        ['Name', liveServer.name],
+                        ['Description', liveServer.description],
+                        ['Type', liveServer.worker_type ? `${liveServer.type} (${liveServer.worker_type})` : liveServer.type],
+                        ['Status', <StatusText status={liveServer.status} />],
+                        ['Lifecycle', liveServer.lifecycle_state || 'SCHEDULABLE'],
+                        ['Last heartbeat', `${formatAgo(liveServer.last_heartbeat_at)} (${formatDate(liveServer.last_heartbeat_at)})`],
+                        ['GPU', formatGpu(liveServer.gpu)],
+                        ['RAM', liveServer.ram],
+                        ['Capabilities', (liveServer.capabilities || []).join(', ') || '-'],
+                        ['Site', liveServer.site],
+                        ['Labels', liveServer.labels ? JSON.stringify(liveServer.labels) : '-'],
+                        ['Parallel tasks', liveServer.tasks_limit],
+                        ['Shared', liveServer.is_shared ? 'yes' : 'no'],
+                        ['Reputation', formatReputation(liveServer)],
+                    ]}
+                />
+                <GpuLivePanel server={liveServer} onOpenJob={(jobId) => openTab('jobs', jobId)} />
+            </>
+        );
+    };
 
     return (
         <>
