@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { uploadName } from '../../services/storage';
 import { formatBytes } from '../../utils/format';
 
@@ -7,6 +7,7 @@ import { formatBytes } from '../../utils/format';
  * picked as well: its files keep their paths inside it (e.g. a Hugging Face model snapshot).
  */
 export function FileDrop({ name, label, files, onChange, multiple = false, folder = false, accept }) {
+    const [dragging, setDragging] = useState(false);
     const take = (fileList) => {
         const picked = Array.from(fileList || []);
         if (picked.length) onChange(multiple ? picked : picked.slice(0, 1));
@@ -20,10 +21,15 @@ export function FileDrop({ name, label, files, onChange, multiple = false, folde
         <div className="form-field">
             {label && <label htmlFor={`file-${name}`}>{label}</label>}
             <div
-                className="upload_input_container"
-                onDragOver={(event) => event.preventDefault()}
+                className={`upload_input_container${dragging ? ' dragging' : ''}`}
+                onDragOver={(event) => {
+                    event.preventDefault();
+                    setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
                 onDrop={(event) => {
                     event.preventDefault();
+                    setDragging(false);
                     take(event.dataTransfer.files);
                 }}
             >

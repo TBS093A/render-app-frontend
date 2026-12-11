@@ -3,7 +3,7 @@ import { JOB_STATUSES, isJobFinished, jobs } from '../../../../services';
 import { useResource } from '../../../../hooks/useResource';
 import { resources } from '../../../../redux/resources';
 import { formatDate, shortId } from '../../../../utils/format';
-import { ResourceList } from '../../../ResourceList';
+import { FilterSelect, ResourceList } from '../../../ResourceList';
 import { ShareWithGroup } from '../../../ShareWithGroup';
 import { Modal, ProgressBar, StatusText, confirmed } from '../../../ui';
 import { useSelection } from '../../DashboardContext';
@@ -40,18 +40,7 @@ const JobsDashboard = () => {
     ];
 
     const statusFilter = (
-        <select
-            className="status-filter"
-            value={status}
-            onChange={(event) => list.fetchPage({ page: 1, filters: { status: event.target.value } })}
-        >
-            <option value="">All statuses</option>
-            {JOB_STATUSES.map((value) => (
-                <option key={value} value={value}>
-                    {value}
-                </option>
-            ))}
-        </select>
+        <FilterSelect resource={list} name="status" options={JOB_STATUSES} allLabel="All statuses" label="Filter by status" />
     );
 
     return (
@@ -68,7 +57,9 @@ const JobsDashboard = () => {
                 renderDetails={(job) => <JobDetails key={job.id} jobId={job.id} onCancel={cancel} onChange={list.upserted} />}
                 onCreate={() => open('create')}
                 createLabel="New Job"
-                emptyText={status ? `No ${status} jobs.` : 'No jobs yet. Submit one to use your GPU nodes.'}
+                emptyText={status ? `No ${status} jobs.` : 'No jobs yet.'}
+                emptyIcon="fa-list-check"
+                emptyHint={status ? undefined : 'Submit one to put your GPU nodes to work.'}
             />
             {modal && (
                 <Modal onClose={close}>

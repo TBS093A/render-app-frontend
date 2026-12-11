@@ -1,0 +1,321 @@
+// Forms of the dashboard (<Form>, <Field>, <FileDrop>) and the modal they open in.
+@use '../design' as *;
+
+.form-container {
+    width: 100%;
+    margin: 0 auto;
+}
+
+.form {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: $xg-space-4;
+    width: min(440px, 100%);
+    margin: 0 auto;
+    color: $xg-text;
+
+    > h2 {
+        margin-bottom: $xg-space-1;
+        font-size: $xg-text-xl;
+        letter-spacing: 0.02em;
+    }
+
+    > button[type='submit'] {
+        @include button(primary);
+        width: 100%;
+        min-height: 42px;
+        margin-top: $xg-space-2;
+        letter-spacing: 0.04em;
+    }
+}
+
+// Forms inside a details card or a settings section take the width they are given.
+.inline-form .form,
+.settings-section .form,
+.element-details .form {
+    width: 100%;
+}
+
+.inline-form .form > button[type='submit'],
+.settings-section .form > button[type='submit'] {
+    width: auto;
+    align-self: flex-start;
+    min-height: $xg-control-height;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+
+    > label {
+        @include caps-label;
+    }
+
+    input:not([type='checkbox']):not([type='radio']):not([type='file']),
+    textarea {
+        @include control;
+    }
+
+    select {
+        @include select-control;
+    }
+
+    textarea {
+        min-height: 96px;
+        resize: vertical;
+    }
+
+    .input-incorrect {
+        @include control-invalid;
+    }
+
+    &.form-field-checkbox > label {
+        @include caps-label;
+        display: inline-flex;
+        align-items: center;
+        gap: $xg-space-2;
+        color: $xg-text;
+        font-size: $xg-text-md;
+        font-weight: $xg-weight-regular;
+        letter-spacing: 0;
+        text-transform: none;
+        cursor: pointer;
+
+        input {
+            width: 16px;
+            height: 16px;
+            margin: 0;
+            accent-color: $xg-green-bright;
+        }
+    }
+
+    .field-help {
+        margin: 0;
+    }
+}
+
+.field-help {
+    font-size: $xg-text-xs;
+    color: $xg-text-muted;
+    margin-bottom: $xg-space-2;
+}
+
+// Inline validation message under a field.
+.popup {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+    color: $xg-danger-soft;
+    font-size: $xg-text-xs;
+    white-space: pre-line;
+
+    &::before {
+        content: '\f06a'; // fa-exclamation-circle
+        font-family: 'Font Awesome 6 Free';
+        font-weight: 900;
+    }
+
+    .popup-content {
+        flex: 1;
+    }
+}
+
+// Password with a show / hide toggle inside the input.
+.horizontal-container-input {
+    position: relative;
+
+    input {
+        padding-right: 44px !important;
+    }
+
+    .password-toggle {
+        position: absolute;
+        top: 50%;
+        right: 4px;
+        transform: translateY(-50%);
+        @include button(ghost);
+        @include button-size-sm;
+        width: 32px;
+        padding: 0;
+    }
+}
+
+.form-link {
+    margin: 0;
+    font-size: $xg-text-sm;
+    color: $xg-text-muted;
+    text-align: center;
+}
+
+// Success / error answer of a submitted form.
+.form_info {
+    width: min(440px, 100%);
+    margin: $xg-space-3 auto 0;
+
+    .success-message,
+    .error-message {
+        padding: $xg-space-3 $xg-space-4;
+        border: 1px solid;
+        border-left-width: 3px;
+        border-radius: $xg-radius-md;
+        font-size: $xg-text-sm;
+    }
+
+    .success-message {
+        @include tone(success);
+    }
+
+    .error-message {
+        @include tone(danger);
+    }
+}
+
+.inline-form .form_info,
+.settings-section .form_info {
+    width: 100%;
+}
+
+// --- file drop zone ---------------------------------------------------------------------------------
+
+.upload_input_container {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 96px;
+    padding: $xg-space-4;
+    border: 1.5px dashed $xg-border-brand;
+    border-radius: $xg-radius-lg;
+    background: rgba($xg-green-bright, 0.04);
+    color: $xg-text-muted;
+    text-align: center;
+    transition:
+        background-color $xg-duration-fast $xg-ease,
+        border-color $xg-duration-fast $xg-ease;
+
+    &::before {
+        content: '\f0ee'; // fa-cloud-upload-alt
+        font-family: 'Font Awesome 6 Free';
+        font-weight: 900;
+        font-size: 22px;
+        color: $xg-green-bright;
+        margin-bottom: $xg-space-1;
+    }
+
+    &:hover,
+    &.dragging {
+        background: rgba($xg-green-bright, 0.09);
+        border-color: $xg-green-bright;
+    }
+
+    &:focus-within {
+        box-shadow: $xg-focus-ring;
+    }
+
+    p {
+        margin: 0;
+        font-size: $xg-text-xs;
+        overflow-wrap: anywhere;
+    }
+
+    // The native input covers the whole zone: click and drop both land on it.
+    .upload_input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+}
+
+.folder_pick {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $xg-space-2;
+    margin-top: $xg-space-2;
+    font-size: $xg-text-xs;
+    color: $xg-text-muted;
+
+    input {
+        font-size: $xg-text-xs;
+        color: $xg-text-muted;
+
+        &::file-selector-button {
+            @include button(secondary);
+            @include button-size-sm;
+            margin-right: $xg-space-2;
+        }
+    }
+}
+
+// --- modal -------------------------------------------------------------------------------------------
+
+@keyframes xg-modal-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.form-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: $xg-z-modal;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: $xg-space-4;
+    background: rgba(8, 12, 14, 0.72);
+    backdrop-filter: blur(3px);
+
+    .form-container.modal {
+        position: relative;
+        width: auto;
+        min-width: min(480px, 100%);
+        max-width: min(960px, 100%);
+        max-height: calc(100vh - #{$xg-space-8});
+        overflow-y: auto;
+        margin: 0;
+        padding: $xg-space-8 $xg-space-6 $xg-space-6;
+        background: $xg-surface-raised;
+        border: 1px solid $xg-border-strong;
+        border-top: 2px solid $xg-green;
+        border-radius: $xg-radius-lg;
+        box-shadow: $xg-shadow-lg;
+        animation: xg-modal-in $xg-duration $xg-ease;
+
+        &:focus {
+            outline: none;
+        }
+
+        @include down($xg-bp-sm) {
+            padding: $xg-space-8 $xg-space-4 $xg-space-4;
+        }
+    }
+}
+
+.modal-close {
+    position: absolute;
+    top: $xg-space-2;
+    right: $xg-space-2;
+    @include button(ghost);
+    width: 34px;
+    padding: 0;
+    font-size: 22px;
+    z-index: 3;
+}
+
+.upload-progress .progress-bar {
+    height: 14px;
+}

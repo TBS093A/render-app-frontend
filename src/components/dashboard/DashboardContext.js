@@ -10,13 +10,16 @@ export const dashboardUrl = (view, id) => {
     return `${DASHBOARD_PATH}?${query}`;
 };
 
-const DashboardContext = createContext({ view: null, selectedId: null, open: () => {} });
+const DashboardContext = createContext({ view: null, page: null, selectedId: null, open: () => {} });
 
-export function DashboardProvider({ location, defaultView, children }) {
+/** `resolvePage(view)` -> the menu entry of the view ({ label, section, lead, component }). */
+export function DashboardProvider({ location, defaultView, resolvePage = () => null, children }) {
     const query = new URLSearchParams(location?.search || '');
-    const view = query.get('view') || defaultView;
+    const page = resolvePage(query.get('view') || defaultView);
+    const view = page?.view || query.get('view') || defaultView;
     const value = {
         view,
+        page,
         selectedId: query.get('id'),
         /** Show `targetView` (and select `id`); same view -> replace the history entry. */
         open: (targetView, id = null) => navigate(dashboardUrl(targetView, id), { replace: targetView === view }),

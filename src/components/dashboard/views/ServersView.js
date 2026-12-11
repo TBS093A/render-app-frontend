@@ -8,14 +8,13 @@ import { Field } from '../../forms/Field';
 import { Form, useForm } from '../../forms/Form';
 import { ResourceList } from '../../ResourceList';
 import { ShareWithGroup } from '../../ShareWithGroup';
-import { CopyButton, DetailRows, Message, Modal, StatusText, confirmed } from '../../ui';
+import { CopyButton, DetailRows, Modal, SecretReveal, StatusText, confirmed } from '../../ui';
 import { useSelection } from '../DashboardContext';
-import { deleteAction, useActionRunner, useModal, useCanManage } from '../common';
+import { deleteAction, optionsOf, useActionRunner, useModal, useCanManage } from '../common';
 import { HostTelemetryModal } from './HostTelemetryModal';
 
 const STATUS_POLL_MS = 15000;
 
-const options = (values) => values.map((value) => ({ value, label: value }));
 
 const validateServer = validator({
     name: [rules.required],
@@ -53,9 +52,9 @@ function ServerForm({ server, onSaved }) {
     return (
         <Form title={server ? 'EDIT NODE' : 'REGISTER GPU NODE'} onSubmit={save} submitLabel={server ? 'SAVE' : 'REGISTER'} disabled={!form.isValid}>
             <Field {...form.field('name')} label="NAME" placeholder="rtx-01" />
-            {!server && <Field {...form.field('type')} label="TYPE" type="select" options={options(SERVER_TYPES)} />}
+            {!server && <Field {...form.field('type')} label="TYPE" type="select" options={optionsOf(SERVER_TYPES)} />}
             {!server && values.type === 'AI' && (
-                <Field {...form.field('worker_type')} label="WORKER TYPE" type="select" options={options(WORKER_TYPES)} />
+                <Field {...form.field('worker_type')} label="WORKER TYPE" type="select" options={optionsOf(WORKER_TYPES)} />
             )}
             <Field {...form.field('description')} label="DESCRIPTION" />
             <Field {...form.field('tasks_limit')} label="PARALLEL TASKS" type="number" min={1} step={1} help="Keep equal to XGPU_TASKS_LIMIT of the agent." />
@@ -75,14 +74,8 @@ function TokenReveal({ server }) {
     const install = `sudo deploy/install.sh --backend ${backendUrl} --token ${server.token}`;
 
     return (
-        <div className="form token-reveal">
-            <h2>AGENT TOKEN: {server.name}</h2>
-            <Message>
-                This token is shown only once. Copy it now: it cannot be displayed again. If it gets lost, rotate the
-                token - the old one stops working immediately.
-            </Message>
-            <pre className="code-block">{server.token}</pre>
-            <CopyButton text={server.token} label="Copy token" />
+        <SecretReveal title={`AGENT TOKEN: ${server.name}`} value={server.token}>
+            <p>If it gets lost, rotate the token - the old one stops working immediately.</p>
 
             <h3>Start the agent on the GPU machine</h3>
             <p>From a checkout of the xgpu node agent (xgpu-agent), install it as a service:</p>
@@ -92,7 +85,7 @@ function TokenReveal({ server }) {
             <pre className="code-block">{env}</pre>
             <CopyButton text={env} label="Copy settings" />
             <p>The node turns ONLINE with its first heartbeat.</p>
-        </div>
+        </SecretReveal>
     );
 }
 

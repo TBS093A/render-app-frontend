@@ -15,7 +15,7 @@ export function formatBytes(value) {
 }
 
 // The backend sends naive UTC timestamps (no zone suffix).
-const parseDate = (value) => new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value : `${value}Z`);
+export const parseDate = (value) => new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value : `${value}Z`);
 
 export function formatDate(value) {
     if (!value) return '-';

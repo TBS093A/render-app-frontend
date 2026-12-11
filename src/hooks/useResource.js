@@ -21,10 +21,12 @@ export function useResource(resource, { selectedId = null, pollMs = 0, initialQu
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [fetchPage, pollMs]);
 
+    // Resources without a detail endpoint (ledger, audit) show the selected row as listed.
+    const hasDetail = Boolean(resource.api?.get);
     useEffect(() => {
-        if (selectedId != null && selectedId !== '') fetchDetail(selectedId);
+        if (hasDetail && selectedId != null && selectedId !== '') fetchDetail(selectedId);
         else dispatch(actions.detailCleared());
-    }, [selectedId, fetchDetail, dispatch, actions]);
+    }, [hasDetail, selectedId, fetchDetail, dispatch, actions]);
 
     return useMemo(
         () => ({

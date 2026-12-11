@@ -78,7 +78,7 @@ export function UploadProgress({ value }) {
     if (value === null || value === undefined) return null;
     return (
         <div className="form-field upload-progress">
-            <label>UPLOAD</label>
+            <span className="xg-label" id="upload-progress-label">UPLOAD</span>
             <ProgressBar value={value} />
         </div>
     );
@@ -86,3 +86,6 @@ export function UploadProgress({ value }) {
 
 /** "scene.v2.blend" -> "scene.v2" */
 export const baseName = (fileName) => fileName.replace(/\.[^.]+$/, '');
+
+/** ['A', 'B'] -> select options [{ value: 'A', label: 'A' }, ...] */
+export const optionsOf = (values) => values.map((value) => ({ value, label: value }));
