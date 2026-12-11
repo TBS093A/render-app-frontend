@@ -9,11 +9,12 @@ import { Form, useForm } from '../../forms/Form';
 import { ResourceList } from '../../ResourceList';
 import { ShareWithGroup } from '../../ShareWithGroup';
 import { CopyButton, DetailRows, Modal, SecretReveal, StatusText, confirmed } from '../../ui';
-import { useSelection } from '../DashboardContext';
+import { useDashboard, useSelection } from '../DashboardContext';
 import { deleteAction, optionsOf, useActionRunner, useModal, useCanManage } from '../common';
+import { GpuLivePanel, summarizeServerMetrics } from './GpuLivePanel';
 import { HostTelemetryModal } from './HostTelemetryModal';
 
-const STATUS_POLL_MS = 15000;
+const STATUS_POLL_MS = 10000;
 
 
 const validateServer = validator({
@@ -94,12 +95,28 @@ const columns = [
     { label: 'Type', value: (server) => server.type },
     { label: 'Status', value: (server) => server.status, render: (server) => <StatusText status={server.status} /> },
     { label: 'GPU', value: (server) => formatGpu(server.gpu) },
+    { label: 'Live Metrics', value: (server) => summarizeServerMetrics(server) },
+    {
+        label: 'Active',
+        value: (server) => (server.active_workloads || []).length,
+        render: (server) => {
+            const count = (server.active_workloads || []).length;
+            return count > 0 ? (
+                <span className="gpu-live-badge is-busy">
+                    {count}/{server.tasks_limit} running
+                </span>
+            ) : (
+                <span className="gpu-live-badge is-idle">idle</span>
+            );
+        },
+    },
     { label: 'Reputation', value: (server) => formatPercent(server.reputation ?? 0.5) },
     { label: 'Last heartbeat', value: (server) => formatAgo(server.last_heartbeat_at) },
 ];
 
 const ServersDashboard = () => {
     const [selectedId, select] = useSelection();
+    const { open: openTab } = useDashboard();
     const list = useResource(resources.servers, { selectedId, pollMs: STATUS_POLL_MS });
     const { modal, open, close } = useModal();
     const { notice, run } = useActionRunner();
@@ -148,6 +165,7 @@ const ServersDashboard = () => {
                     ['Reputation', formatReputation(server)],
                 ]}
             />
+            <GpuLivePanel server={server} onOpenJob={(jobId) => openTab('jobs', jobId)} />
         </>
     );
 

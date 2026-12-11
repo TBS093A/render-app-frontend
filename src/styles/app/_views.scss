@@ -329,3 +329,280 @@
         margin-top: $xg-space-2;
     }
 }
+
+// --- per-GPU live metrics & job executors -----------------------------------------------------------
+
+.gpu-live-panel {
+    margin-top: $xg-space-4;
+    display: flex;
+    flex-direction: column;
+    gap: $xg-space-3;
+
+    h4 {
+        margin: $xg-space-2 0 0;
+        font-size: $xg-text-sm;
+        color: $xg-text-muted;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+}
+
+.gpu-live-host-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: $xg-space-3;
+    padding: $xg-space-3;
+    background: $xg-surface-sunken;
+    border: 1px solid $xg-border;
+    border-radius: $xg-radius-md;
+}
+
+.gpu-live-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: $xg-space-3;
+}
+
+.gpu-live-card {
+    display: flex;
+    flex-direction: column;
+    gap: $xg-space-2;
+    padding: $xg-space-3;
+    background: $xg-surface-sunken;
+    border: 1px solid $xg-border;
+    border-radius: $xg-radius-md;
+
+    &__head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: $xg-space-2;
+    }
+
+    &__title {
+        display: block;
+        font-size: $xg-text-sm;
+        color: $xg-text;
+    }
+
+    &__uuid {
+        display: block;
+        margin-top: 2px;
+        font-size: $xg-text-xs;
+        color: $xg-text-subtle;
+        overflow-wrap: anywhere;
+    }
+}
+
+.gpu-live-meter {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    &__head {
+        display: flex;
+        justify-content: space-between;
+        font-size: $xg-text-xs;
+        color: $xg-text-muted;
+        font-variant-numeric: tabular-nums;
+
+        strong {
+            color: $xg-text;
+        }
+    }
+}
+
+.gpu-live-stats {
+    display: flex;
+    justify-content: space-between;
+    gap: $xg-space-2;
+    padding-top: $xg-space-1;
+    border-top: 1px solid $xg-border;
+    font-size: $xg-text-xs;
+    color: $xg-text-muted;
+    font-variant-numeric: tabular-nums;
+
+    strong {
+        color: $xg-text;
+    }
+}
+
+.gpu-live-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: $xg-text-xs;
+    font-weight: $xg-weight-semibold;
+    white-space: nowrap;
+
+    &.is-busy {
+        color: $xg-green-bright;
+        background: rgba($xg-green-bright, 0.12);
+        border: 1px solid rgba($xg-green-bright, 0.35);
+    }
+
+    &.is-idle {
+        color: $xg-text-subtle;
+        background: rgba($xg-border-strong, 0.2);
+        border: 1px solid $xg-border;
+    }
+}
+
+.gpu-live-workloads {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: $xg-space-1;
+    border-top: 1px solid $xg-border;
+
+    &__label {
+        font-size: $xg-text-xs;
+        color: $xg-text-subtle;
+    }
+
+    &__empty {
+        font-size: $xg-text-xs;
+        color: $xg-text-subtle;
+        font-style: italic;
+    }
+}
+
+.workload-pill-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.workload-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    background: rgba($xg-green-bright, 0.08);
+    border: 1px solid rgba($xg-green-bright, 0.3);
+    border-radius: $xg-radius-sm;
+    color: $xg-text;
+    font-size: $xg-text-xs;
+    cursor: pointer;
+
+    &:hover {
+        border-color: $xg-green-bright;
+        background: rgba($xg-green-bright, 0.16);
+    }
+
+    &__dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: $xg-green-bright;
+    }
+
+    &__id {
+        color: $xg-text-muted;
+    }
+
+    &__pct {
+        font-variant-numeric: tabular-nums;
+        color: $xg-green-bright;
+        font-weight: $xg-weight-semibold;
+    }
+}
+
+.active-workload-list {
+    display: flex;
+    flex-direction: column;
+    gap: $xg-space-2;
+}
+
+.active-workload-item {
+    padding: $xg-space-2 $xg-space-3;
+    background: $xg-surface-sunken;
+    border: 1px solid $xg-border;
+    border-radius: $xg-radius-md;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    &__head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: $xg-space-2;
+    }
+
+    &__meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: $xg-space-3;
+        font-size: $xg-text-xs;
+        color: $xg-text-muted;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.gpu-live-empty {
+    margin: 0;
+    font-size: $xg-text-sm;
+    color: $xg-text-muted;
+}
+
+.executor-tags {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.executor-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: $xg-radius-sm;
+    border: 1px solid $xg-border;
+    background: $xg-surface-sunken;
+    color: $xg-text;
+    font-size: $xg-text-xs;
+
+    &.is-active {
+        border-color: rgba($xg-green-bright, 0.45);
+        background: rgba($xg-green-bright, 0.1);
+    }
+
+    &--link {
+        cursor: pointer;
+
+        &:hover {
+            border-color: $xg-green-bright;
+        }
+    }
+
+    &__meta {
+        color: $xg-text-muted;
+    }
+}
+
+.executor-empty {
+    color: $xg-text-subtle;
+}
+
+.task-executor {
+    margin-top: 4px;
+    font-size: $xg-text-xs;
+    color: $xg-text-muted;
+}
+
+.task-attempt-history {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.task-attempt-chip {
+    font-size: $xg-text-xs;
+    color: $xg-text-subtle;
+    padding: 1px 6px;
+    border: 1px solid $xg-border;
+    border-radius: $xg-radius-sm;
+}
