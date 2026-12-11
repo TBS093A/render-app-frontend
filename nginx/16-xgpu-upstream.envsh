@@ -1,0 +1,23 @@
+#!/bin/sh
+# Sourced by the nginx image's entrypoint before the templates are rendered (20-envsubst).
+# Writes the backend upstream from XGPU_BACKEND_UPSTREAM (http://host:port) and exports
+# XGPU_BACKEND_SCHEME for default.conf.template.
+#
+# XGPU_BACKEND_RESOLVER (e.g. 127.0.0.11, Docker's embedded DNS) makes nginx re-resolve the
+# backend host while it runs, so a recreated backend container (new IP) is found again instead of
+# /api answering 502 until the frontend restarts. Unset, the host is resolved once at start: right
+# for a Kubernetes Service, whose ClusterIP does not change (and whose short name only resolves
+# through the search domains nginx's resolver does not use).
+
+xgpu_upstream="${XGPU_BACKEND_UPSTREAM%/}"
+export XGPU_BACKEND_SCHEME="${xgpu_upstream%%://*}"
+xgpu_hostport="${xgpu_upstream#*://}"
+xgpu_hostport="${xgpu_hostport%%/*}"
+
+if [ -n "${XGPU_BACKEND_RESOLVER:-}" ]; then
+    printf 'resolver %s valid=10s ipv6=off;\n\nupstream xgpu_backend {\n    zone xgpu_backend 64k;\n    server %s resolve;\n}\n' \
+        "$XGPU_BACKEND_RESOLVER" "$xgpu_hostport" > /etc/nginx/conf.d/00-xgpu-upstream.conf
+else
+    printf 'upstream xgpu_backend {\n    server %s;\n}\n' "$xgpu_hostport" > /etc/nginx/conf.d/00-xgpu-upstream.conf
+fi
+unset xgpu_upstream xgpu_hostport

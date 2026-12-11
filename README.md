@@ -10,7 +10,7 @@ The app always calls the backend under the relative `/api` prefix, so one build 
 | where              | who proxies `/api/*` → backend                                    |
 |--------------------|-------------------------------------------------------------------|
 | `npm run develop`  | `developMiddleware` in `gatsby-config.js` (`XGPU_BACKEND_UPSTREAM`, default `http://localhost:9090`) |
-| container / Helm   | nginx, `nginx/default.conf.template` (`XGPU_BACKEND_UPSTREAM`, default `http://backend:9090`) |
+| container / Helm   | nginx, `nginx/default.conf.template` (`XGPU_BACKEND_UPSTREAM`, default `http://backend:9090`; with `XGPU_BACKEND_RESOLVER=127.0.0.11` in docker compose nginx re-resolves a recreated backend) |
 
 Live job events use a WebSocket on `/api/jobs/{id}/events?token=…`; both proxies forward the upgrade.
 Files never go through the backend: it hands out presigned MinIO/S3 URLs that the browser uses directly,
