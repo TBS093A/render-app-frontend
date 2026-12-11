@@ -1,28 +1,21 @@
 import React from 'react';
+import { Link } from 'gatsby';
+import { Brand } from './brand/Cube';
+import { LOGIN_PAGE, REGISTER_PAGE } from '../routes';
 
-import '../styles/general.scss';
+/** Top bar of the public pages: the brand and the way in. */
+const NavBarComponent = () => (
+    <header className="navbar">
+        <Brand sub="GPU compute, shared" />
+        <nav className="navbar__links" aria-label="Account">
+            <Link to={LOGIN_PAGE} className="xg-btn xg-btn--ghost">
+                Sign in
+            </Link>
+            <Link to={REGISTER_PAGE} className="xg-btn">
+                Get started
+            </Link>
+        </nav>
+    </header>
+);
 
-import SmallCubeComponent from './smallCube.js';
-
-
-const NavBarComponent = () => {
-    return (
-        <div className="navbar">
-            <div className="content-container">
-                <div className="content">
-                    <div className="section">
-                        <SmallCubeComponent />
-                    </div>
-                </div>
-                {/* <div className="content">
-                    <div className="section">
-                        <h4>Menu |||</h4>
-                    </div>
-                </div> */}
-            </div>
-        </div>
-    )
-}
-
-
-export default NavBarComponent
+export default NavBarComponent;

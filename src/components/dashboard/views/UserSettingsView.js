@@ -6,7 +6,13 @@ import { LOGIN_PAGE } from '../../../routes';
 import { rules, validator } from '../../../utils/validation';
 import { Field } from '../../forms/Field';
 import { Form, useForm } from '../../forms/Form';
-import { DetailRows } from '../../ui';
+import { Badge, DetailRows, Modal, SecretReveal, confirmed } from '../../ui';
+import { AsyncTable } from '../../DataTable';
+import { accessTokens } from '../../../services';
+import { useAsync } from '../../../hooks/useAsync';
+import { formatAgo, formatDate, parseDate } from '../../../utils/format';
+import { TokenForm } from '../TokenForm';
+import { useModal } from '../common';
 
 const validateEmail = validator({ email: [rules.required, rules.email], old_password: [rules.required] });
 const validatePassword = validator({
@@ -66,6 +72,66 @@ function DeleteAccountForm() {
     );
 }
 
+const tokenState = (token) => {
+    if (token.revoked_at) return <Badge tone="danger">revoked</Badge>;
+    if (token.expires_at && parseDate(token.expires_at) < new Date()) return <Badge>expired</Badge>;
+    return <Badge tone="success">active</Badge>;
+};
+
+/** Personal access tokens for the API, the CLI and scripts. */
+function AccessTokensSection() {
+    const tokens = useAsync(() => accessTokens.list(), []);
+    const { modal, open, close } = useModal();
+    const revoke = async (token) => {
+        if (!confirmed(`Revoke token "${token.name}"? Scripts using it stop working.`)) return;
+        await accessTokens.revoke(token.id);
+        tokens.reload();
+    };
+    return (
+        <div className="settings-section settings-section--wide">
+            <div className="xg-card__header">
+                <h3>Access tokens</h3>
+                <button type="button" className="xg-btn xg-btn--secondary xg-btn--sm" onClick={() => open('create')}>
+                    <i className="fas fa-plus" aria-hidden="true" /> New token
+                </button>
+            </div>
+            <p>Bearer tokens for the API and the xgpu CLI, limited to the scopes you pick.</p>
+            <AsyncTable
+                state={tokens}
+                columns={[
+                    { label: 'Name', render: (token) => token.name },
+                    { label: 'Token', render: (token) => <code>{token.token_prefix}…</code> },
+                    { label: 'Scopes', render: (token) => token.scopes.join(', ') },
+                    { label: 'Last used', render: (token) => formatAgo(token.last_used_at) },
+                    { label: 'Expires', render: (token) => (token.expires_at ? formatDate(token.expires_at) : 'never') },
+                    { label: 'State', render: tokenState },
+                ]}
+                actions={(token) => (token.revoked_at ? [] : [{ label: 'Revoke', className: 'delete-button', onClick: revoke }])}
+                empty={{ icon: 'fa-key', title: 'No access tokens.', text: 'Create one to use the API or the CLI.' }}
+            />
+            {modal && (
+                <Modal onClose={close} label="Access token">
+                    {modal.type === 'create' && (
+                        <TokenForm
+                            onIssue={async (body) => {
+                                const token = await accessTokens.create(body);
+                                tokens.reload();
+                                open('reveal', token);
+                            }}
+                        />
+                    )}
+                    {modal.type === 'reveal' && (
+                        <SecretReveal title={`ACCESS TOKEN: ${modal.item.name}`} value={modal.item.token}>
+                            <p>Use it as an HTTP header:</p>
+                            <pre className="code-block">Authorization: Bearer {modal.item.token}</pre>
+                        </SecretReveal>
+                    )}
+                </Modal>
+            )}
+        </div>
+    );
+}
+
 const UserSettingsDashboard = () => {
     const dispatch = useDispatch();
     const user = useSelector(selectCurrentUser);
@@ -76,15 +142,7 @@ const UserSettingsDashboard = () => {
     };
 
     return (
-        <div className="list-container user-settings">
-            <div className="settings-header">
-                <h2>User Settings</h2>
-                <div className="settings-actions">
-                    <button className="delete-button" onClick={logoutEverywhere}>
-                        Log out on all devices
-                    </button>
-                </div>
-            </div>
+        <div className="user-settings">
             <div className="settings-sections-container">
                 <div className="settings-section">
                     <h3>Profile</h3>
@@ -104,6 +162,14 @@ const UserSettingsDashboard = () => {
                 <div className="settings-section">
                     <h3>Change password</h3>
                     <ChangePasswordForm />
+                </div>
+                <AccessTokensSection />
+                <div className="settings-section">
+                    <h3>Sessions</h3>
+                    <p>Signed in somewhere you no longer use? End every session of this account, this one included.</p>
+                    <button type="button" className="xg-btn xg-btn--danger-ghost" onClick={logoutEverywhere}>
+                        <i className="fas fa-right-from-bracket" aria-hidden="true" /> Sign out on all devices
+                    </button>
                 </div>
                 <div className="settings-section delete-section">
                     <h3>Delete account</h3>

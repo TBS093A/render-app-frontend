@@ -1,117 +1,116 @@
-import React from 'react';
-import { useDispatch } from 'react-redux';
+import React, { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { navigate } from 'gatsby';
 
-import '../styles/general.scss';
-
-import NavBarComponent from '../components/navbar.js';
-import FootComponent from '../components/foot.js';
 import RequireAuth from '../components/RequireAuth';
+import { Brand } from '../components/brand/Cube';
+import { Badge, PageHeader } from '../components/ui';
 import { DashboardProvider, useDashboard } from '../components/dashboard/DashboardContext';
-import ServersDashboard from '../components/dashboard/views/ServersView';
-import ThreeDModelsDashboard from '../components/dashboard/views/Models3dView';
-import RendersDashboard from '../components/dashboard/views/RendersView';
-import JobsDashboard from '../components/dashboard/views/jobs/JobsView';
-import SweepsDashboard from '../components/dashboard/views/sweeps/SweepsView';
-import AIModelsDashboard from '../components/dashboard/views/AiModelsView';
-import DatasetsDashboard from '../components/dashboard/views/DatasetsView';
-import GroupsDashboard from '../components/dashboard/views/GroupsView';
-import CreditsDashboard from '../components/dashboard/views/CreditsView';
-import PluginsDashboard from '../components/dashboard/views/plugins/PluginsView';
-import UserSettingsDashboard from '../components/dashboard/views/UserSettingsView';
-import { logout } from '../redux/authSlice';
-import { LOGIN_PAGE } from '../routes';
+import { DEFAULT_VIEW, MENU, pageOf } from '../components/dashboard/menu';
+import { logout, selectCurrentUser } from '../redux/authSlice';
+import { DASHBOARD_PATH, LOGIN_PAGE } from '../routes';
 
-const ICON_SIZE = 'fa-2x';
-const DEFAULT_VIEW = '3d-models';
-
-// The menu and the views in one table: view key (URL ?view=), icon, label, component.
-const MENU = [
-    {
-        section: 'Servers',
-        items: [
-            { view: 'servers', icon: 'fa-server', label: 'GPU Nodes', component: ServersDashboard },
-            { view: 'plugins', icon: 'fa-plug', label: 'Plugins & Ops', component: PluginsDashboard },
-        ],
-    },
-    {
-        section: '3D Stuff',
-        items: [
-            { view: '3d-models', icon: 'fa-cube', label: '3D Models', component: ThreeDModelsDashboard },
-            { view: 'jobs', icon: 'fa-tasks', label: 'Jobs', component: JobsDashboard },
-            { view: 'sweeps', icon: 'fa-sliders-h', label: 'Sweeps', component: SweepsDashboard },
-            { view: 'renders', icon: 'fa-paint-brush', label: '3D Rendering', component: RendersDashboard },
-        ],
-    },
-    {
-        section: 'AI Stuff',
-        items: [
-            { view: 'ai-models', icon: 'fa-robot', label: 'AI Models', component: AIModelsDashboard },
-            { view: 'datasets', icon: 'fa-database', label: 'Datasets', component: DatasetsDashboard },
-        ],
-    },
-    {
-        section: 'User',
-        items: [
-            { view: 'groups', icon: 'fa-users', label: 'Groups', component: GroupsDashboard },
-            { view: 'credits', icon: 'fa-coins', label: 'Credits', component: CreditsDashboard },
-            { view: 'settings', icon: 'fa-user-cog', label: 'Settings', component: UserSettingsDashboard },
-        ],
-    },
-];
-
-const VIEWS = Object.fromEntries(MENU.flatMap(({ items }) => items).map((item) => [item.view, item.component]));
-
-function Dashboard() {
-    const dispatch = useDispatch();
+function SideNav({ onNavigate }) {
     const { view, open } = useDashboard();
-    const View = VIEWS[view] || VIEWS[DEFAULT_VIEW];
+    return (
+        <nav id="app-nav" className="app-sidebar xg-nav" aria-label="Dashboard">
+            {MENU.map(({ section, items }) => (
+                <React.Fragment key={section}>
+                    <div className="xg-nav__section">{section}</div>
+                    {items.map((item) => (
+                        <button
+                            key={item.view}
+                            type="button"
+                            className="xg-nav__item"
+                            aria-current={item.view === view ? 'page' : undefined}
+                            onClick={() => {
+                                open(item.view);
+                                onNavigate();
+                            }}
+                        >
+                            <i className={`fas ${item.icon}`} aria-hidden="true" />
+                            <span className="xg-nav__label">{item.label}</span>
+                        </button>
+                    ))}
+                </React.Fragment>
+            ))}
+        </nav>
+    );
+}
 
+function UserMenu() {
+    const dispatch = useDispatch();
+    const user = useSelector(selectCurrentUser);
     const handleLogout = async () => {
         await dispatch(logout());
         navigate(LOGIN_PAGE);
     };
+    return (
+        <>
+            <div className="app-user">
+                <span className="app-user__avatar" aria-hidden="true">
+                    {(user?.login || '?').slice(0, 2)}
+                </span>
+                <span className="app-user__name">{user?.login}</span>
+                {user?.role && user.role !== 'USER' && <Badge tone="info">{user.role}</Badge>}
+            </div>
+            <button type="button" className="xg-btn xg-btn--ghost app-logout" onClick={handleLogout}>
+                <i className="fas fa-right-from-bracket" aria-hidden="true" />
+                <span>Log Out</span>
+            </button>
+        </>
+    );
+}
+
+function Dashboard() {
+    const { view, page } = useDashboard();
+    const [navOpen, setNavOpen] = useState(false);
+    const View = page.component;
+
+    useEffect(() => {
+        document.title = `${page.label} · XGPU`;
+    }, [page]);
 
     return (
-        <div className="dashboard-container" style={{ display: 'flex' }}>
-            <main className="dashboard-content">
-                <View key={view} />
-            </main>
-            <main className="large-menu-content">
-                {MENU.map(({ section, items }) => (
-                    <React.Fragment key={section}>
-                        <p>{section}</p>
-                        <ol>
-                            {items.map((item) => (
-                                <li key={item.view} className={item.view === view ? 'active' : ''} onClick={() => open(item.view)}>
-                                    <i className={`fas ${ICON_SIZE} ${item.icon}`}></i>
-                                    <p>{item.label}</p>
-                                </li>
-                            ))}
-                            {section === 'User' && (
-                                <li onClick={handleLogout}>
-                                    <i className={`fas ${ICON_SIZE} fa-sign-out-alt`}></i>
-                                    <p>Log Out</p>
-                                </li>
-                            )}
-                        </ol>
-                    </React.Fragment>
-                ))}
+        <div className={`app-shell${navOpen ? ' nav-open' : ''}`}>
+            <a className="skip-link" href="#main">
+                Skip to content
+            </a>
+            <header className="app-topbar">
+                <button
+                    type="button"
+                    className="xg-btn xg-btn--ghost xg-btn--icon app-topbar__menu"
+                    aria-label={navOpen ? 'Close navigation' : 'Open navigation'}
+                    aria-expanded={navOpen}
+                    aria-controls="app-nav"
+                    onClick={() => setNavOpen(!navOpen)}
+                >
+                    <i className={`fas ${navOpen ? 'fa-xmark' : 'fa-bars'}`} aria-hidden="true" />
+                </button>
+                <Brand to={DASHBOARD_PATH} sub="Dashboard" />
+                <div className="app-topbar__spacer" />
+                <UserMenu />
+            </header>
+            <SideNav onNavigate={() => setNavOpen(false)} />
+            <button type="button" className="app-backdrop" aria-label="Close navigation" tabIndex={-1} onClick={() => setNavOpen(false)} />
+            <main id="main" className="app-main dashboard-content" tabIndex={-1}>
+                <div className="app-main__inner">
+                    <PageHeader eyebrow={page.section} title={page.label} lead={page.lead} />
+                    <View key={view} />
+                </div>
             </main>
         </div>
     );
 }
 
 const DashboardPage = ({ location }) => (
-    <>
-        <NavBarComponent />
-        <RequireAuth>
-            <DashboardProvider location={location} defaultView={DEFAULT_VIEW}>
-                <Dashboard />
-            </DashboardProvider>
-        </RequireAuth>
-        <FootComponent />
-    </>
+    <RequireAuth>
+        <DashboardProvider location={location} defaultView={DEFAULT_VIEW} resolvePage={pageOf}>
+            <Dashboard />
+        </DashboardProvider>
+    </RequireAuth>
 );
+
+export const Head = () => <title>Dashboard · XGPU</title>;
 
 export default DashboardPage;

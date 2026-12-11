@@ -1,11 +1,9 @@
+// The site root is the landing page.
 import React from 'react';
+import LandingPage from './landing';
 
-const IndexPage = () => {
-    return (
-        <div>
-            {/* Reszta komponentów aplikacji */}
-        </div>
-    );
-};
+const IndexPage = () => <LandingPage />;
 
-export default IndexPage; 
+export const Head = () => <title>XGPU · GPU compute, shared</title>;
+
+export default IndexPage;

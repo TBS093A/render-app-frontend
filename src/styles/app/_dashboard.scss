@@ -1,0 +1,529 @@
+// The look of the elements views share (status, progress, details, tasks, galleries, settings).
+@use '../design' as *;
+
+// --- messages (<Message>) ---------------------------------------------------------------------------
+
+.message {
+    display: flex;
+    align-items: flex-start;
+    gap: $xg-space-3;
+    padding: $xg-space-3 $xg-space-4;
+    border: 1px solid;
+    border-left-width: 3px;
+    border-radius: $xg-radius-md;
+    font-size: $xg-text-sm;
+    @include tone(info);
+
+    &.success {
+        @include tone(success);
+    }
+
+    &.error {
+        @include tone(danger);
+    }
+
+    &.warning {
+        @include tone(warning);
+    }
+
+    > i {
+        margin-top: 2px;
+    }
+
+    &__body {
+        flex: 1;
+        min-width: 0;
+        color: $xg-text;
+        white-space: pre-line;
+    }
+
+    .message__action {
+        @include button(secondary);
+        @include button-size-sm;
+    }
+}
+
+// --- status / progress --------------------------------------------------------------------------------
+
+.status-text {
+    @include badge;
+
+    &.active,
+    &.completed {
+        @include tone(success);
+    }
+    &.inactive,
+    &.cancelled {
+        @include tone(neutral);
+    }
+    &.in-progress {
+        @include tone(warning);
+    }
+    &.queued {
+        @include tone(queued);
+    }
+    &.failed {
+        @include tone(danger);
+    }
+    &.info {
+        @include tone(info);
+    }
+}
+
+.completed-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: $xg-green-soft;
+    font-weight: $xg-weight-semibold;
+
+    &::before {
+        content: '\f00c'; // fa-check
+        font-family: 'Font Awesome 6 Free';
+        font-weight: 900;
+        font-size: 0.85em;
+    }
+}
+
+.progress-bar {
+    position: relative;
+    width: 100%;
+    height: 16px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.07);
+    border-radius: $xg-radius-pill;
+
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, $xg-green, $xg-green-bright);
+        border-radius: inherit;
+        transition: width $xg-duration $xg-ease;
+    }
+
+    .progress-text {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        color: $xg-text;
+        font-size: 11px;
+        font-weight: $xg-weight-semibold;
+        font-variant-numeric: tabular-nums;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+}
+
+.detail-value .progress-bar {
+    display: inline-block;
+    width: 240px;
+    max-width: 100%;
+    vertical-align: middle;
+}
+
+// --- label / value rows (<DetailRows>) -------------------------------------------------------------------
+
+.detail-row {
+    display: grid;
+    grid-template-columns: minmax(120px, 220px) minmax(0, 1fr);
+    gap: $xg-space-4;
+    padding: $xg-space-2 0;
+    border-bottom: 1px solid $xg-border;
+    font-size: $xg-text-sm;
+
+    &:last-child {
+        border-bottom: none;
+    }
+
+    .detail-label {
+        color: $xg-text-muted;
+        font-weight: $xg-weight-medium;
+    }
+
+    .detail-value {
+        color: $xg-text;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    @include down($xg-bp-sm) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+    }
+}
+
+.details-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $xg-space-2;
+    margin: $xg-space-2 0;
+
+    button {
+        @include button(secondary);
+        @include button-size-sm;
+
+        &.delete-button {
+            @include button(danger-ghost);
+            @include button-size-sm;
+        }
+    }
+}
+
+.secondary-button {
+    @include button(secondary);
+    @include button-size-sm;
+}
+
+.update-button {
+    @include button(secondary);
+    @include button-size-sm;
+}
+
+.delete-button {
+    @include button(danger-ghost);
+    @include button-size-sm;
+}
+
+.link-button {
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: $xg-radius-sm;
+    color: $xg-green-bright;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+    @include focus-ring;
+
+    &:hover {
+        color: $xg-green-soft;
+    }
+}
+
+.code-block {
+    @include code-block;
+}
+
+.token-reveal {
+    width: min(620px, 100%);
+
+    h3 {
+        @include caps-label;
+        color: $xg-text;
+        margin-top: $xg-space-3;
+    }
+
+    p {
+        margin: 0;
+        color: $xg-text-muted;
+        font-size: $xg-text-sm;
+    }
+
+    .copy-button {
+        align-self: flex-start;
+    }
+}
+
+.copy-button {
+    @include button(secondary);
+    @include button-size-sm;
+}
+
+// --- files, renders ---------------------------------------------------------------------------------------
+
+.output-files,
+.file-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    font-size: $xg-text-sm;
+
+    li {
+        display: flex;
+        align-items: center;
+        gap: $xg-space-2;
+        padding: 6px 0;
+        border-bottom: 1px solid $xg-border;
+
+        &:last-child {
+            border-bottom: none;
+        }
+
+        i {
+            color: $xg-text-subtle;
+        }
+    }
+
+    a {
+        color: $xg-text;
+        overflow-wrap: anywhere;
+
+        &:hover {
+            color: $xg-green-bright;
+        }
+    }
+}
+
+.render-video {
+    display: flex;
+    flex-direction: column;
+    gap: $xg-space-2;
+
+    video {
+        width: 100%;
+        max-width: 720px;
+        border-radius: $xg-radius-md;
+        background: #000;
+    }
+}
+
+.render-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: $xg-space-3;
+
+    .render-frame {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: $xg-space-2;
+        background: $xg-surface-sunken;
+        border: 1px solid $xg-border;
+        border-radius: $xg-radius-md;
+        color: $xg-text-muted;
+        font-size: $xg-text-xs;
+        text-decoration: none;
+        transition: border-color $xg-duration-fast $xg-ease;
+
+        &:hover {
+            border-color: $xg-border-brand;
+        }
+
+        img {
+            width: 100%;
+            height: 120px;
+            object-fit: contain;
+        }
+    }
+}
+
+// --- tasks of a job -------------------------------------------------------------------------------------------
+
+.task-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $xg-space-3;
+    padding: $xg-space-3 $xg-space-4;
+    background: $xg-surface-sunken;
+    border: 1px solid $xg-border;
+    border-radius: $xg-radius-md;
+    margin-bottom: $xg-space-2;
+
+    &.check-task {
+        margin-left: $xg-space-6;
+        border-left: 3px solid $xg-info;
+    }
+
+    .task-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .task-name {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: $xg-space-2;
+        font-weight: $xg-weight-semibold;
+        color: $xg-text;
+        margin-bottom: $xg-space-1;
+    }
+
+    .task-spec {
+        font-size: $xg-text-xs;
+        font-weight: $xg-weight-regular;
+        color: $xg-text-muted;
+    }
+
+    .task-status {
+        font-size: $xg-text-sm;
+        margin-bottom: $xg-space-2;
+    }
+
+    .task-progress {
+        display: flex;
+        align-items: center;
+        gap: $xg-space-3;
+
+        .progress-bar {
+            flex: 1;
+        }
+
+        > span {
+            min-width: 45px;
+            text-align: right;
+            color: $xg-text-muted;
+        }
+    }
+
+    .task-error {
+        margin-top: 6px;
+        color: $xg-danger-soft;
+        font-size: $xg-text-sm;
+    }
+
+    .task-log {
+        max-height: 160px;
+        overflow-y: auto;
+        margin-top: $xg-space-2;
+        font-size: $xg-text-xs;
+    }
+
+    .action-buttons {
+        flex-shrink: 0;
+    }
+}
+
+// --- sweeps -----------------------------------------------------------------------------------------------------
+
+.trials-table {
+    @include data-table;
+
+    .task-error {
+        color: $xg-danger-soft;
+    }
+
+    .best-trial td {
+        background: rgba($xg-green-bright, 0.09);
+        font-weight: $xg-weight-semibold;
+
+        &:first-child {
+            box-shadow: inset 3px 0 0 $xg-green-bright;
+        }
+    }
+}
+
+// --- settings-like pages (settings, credits) ---------------------------------------------------------------------
+
+.user-settings {
+    display: flex;
+    flex-direction: column;
+    gap: $xg-space-4;
+
+    .settings-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: $xg-space-3;
+
+        h2 {
+            font-size: $xg-text-lg;
+        }
+
+        .settings-actions {
+            display: flex;
+            gap: $xg-space-2;
+        }
+    }
+}
+
+.settings-sections-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: $xg-space-4;
+}
+
+.settings-section {
+    @include card;
+    display: flex;
+    flex-direction: column;
+    gap: $xg-space-3;
+    padding: $xg-space-5;
+    min-width: 0;
+
+    > h3 {
+        @include caps-label;
+        color: $xg-text;
+    }
+
+    > p {
+        margin: 0;
+        color: $xg-text-muted;
+        font-size: $xg-text-sm;
+    }
+
+    &.delete-section {
+        border-color: rgba($xg-danger, 0.45);
+        background: linear-gradient(180deg, rgba($xg-danger, 0.07), transparent 60%), $xg-surface;
+
+        > h3 {
+            color: $xg-danger-soft;
+        }
+    }
+
+    &--wide {
+        grid-column: 1 / -1;
+    }
+}
+
+.credit-balance {
+    margin: 0;
+    font-size: $xg-text-3xl;
+    font-weight: $xg-weight-semibold;
+    color: $xg-text;
+    font-variant-numeric: tabular-nums;
+}
+
+.credit-positive {
+    color: $xg-green-soft;
+    font-weight: $xg-weight-semibold;
+}
+
+.credit-negative {
+    color: $xg-danger-soft;
+    font-weight: $xg-weight-semibold;
+}
+
+// --- plugins, telemetry --------------------------------------------------------------------------------------------
+
+.plugins-dashboard {
+    padding: 0 !important;
+    display: flex;
+    flex-direction: column;
+    gap: $xg-space-4;
+}
+
+.plugins-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: $xg-space-4;
+
+    > * {
+        @include card;
+        padding: $xg-space-4 !important;
+    }
+}
+
+.plugin-error-boundary {
+    @include tone(danger);
+    padding: $xg-space-4;
+    border: 1px solid;
+    border-radius: $xg-radius-md;
+}
+
+.host-telemetry-modal {
+    width: min(880px, 100%) !important;
+}
+
+.pipeline-step .detail-value {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $xg-space-2;
+    align-items: center;
+}

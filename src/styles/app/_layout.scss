@@ -1,0 +1,440 @@
+// Page frames: the dashboard shell (top bar, side navigation, content) and the public pages
+// (navigation bar, footer, sign in / sign up, landing).
+@use '../design' as *;
+
+body {
+    background:
+        radial-gradient(1200px 600px at 100% -10%, rgba($xg-green, 0.22), transparent 60%),
+        $xg-bg;
+    background-attachment: fixed;
+}
+
+.skip-link {
+    position: absolute;
+    left: $xg-space-2;
+    top: -100px;
+    z-index: $xg-z-modal + 1;
+    @include button(primary);
+
+    &:focus {
+        top: $xg-space-2;
+    }
+}
+
+// --- dashboard shell -----------------------------------------------------------------------------------
+
+.app-shell {
+    display: grid;
+    grid-template-columns: $xg-sidebar-width minmax(0, 1fr);
+    grid-template-rows: $xg-topbar-height minmax(0, 1fr);
+    grid-template-areas:
+        'topbar topbar'
+        'sidebar main';
+    height: 100vh;
+    height: 100dvh;
+
+    @include down($xg-bp-md) {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            'topbar'
+            'main';
+    }
+}
+
+.app-topbar {
+    grid-area: topbar;
+    z-index: $xg-z-topbar;
+    display: flex;
+    align-items: center;
+    gap: $xg-space-3;
+    padding: 0 $xg-space-5;
+    background: rgba($xg-bg-deep, 0.92);
+    border-bottom: 1px solid $xg-border;
+    backdrop-filter: blur(6px);
+
+    &__menu {
+        display: none;
+
+        @include down($xg-bp-md) {
+            display: inline-flex;
+        }
+    }
+
+    &__spacer {
+        flex: 1;
+    }
+
+    @include down($xg-bp-sm) {
+        padding: 0 $xg-space-3;
+    }
+}
+
+.app-user {
+    display: flex;
+    align-items: center;
+    gap: $xg-space-2;
+    min-width: 0;
+
+    &__avatar {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        background: $xg-green;
+        border: 1px solid $xg-border-brand;
+        color: #fff;
+        font-size: $xg-text-xs;
+        font-weight: $xg-weight-bold;
+        text-transform: uppercase;
+    }
+
+    &__name {
+        font-size: $xg-text-sm;
+        font-weight: $xg-weight-semibold;
+        @include truncate;
+        max-width: 180px;
+    }
+
+    @include down($xg-bp-sm) {
+        &__name,
+        .xg-badge {
+            display: none;
+        }
+    }
+}
+
+.app-logout span {
+    @include down($xg-bp-sm) {
+        @include visually-hidden;
+    }
+}
+
+.app-sidebar {
+    grid-area: sidebar;
+    z-index: $xg-z-sidebar;
+    overflow-y: auto;
+    padding: $xg-space-5 $xg-space-3;
+    background: rgba($xg-bg-deep, 0.75);
+    border-right: 1px solid $xg-border;
+
+    @include down($xg-bp-md) {
+        position: fixed;
+        top: $xg-topbar-height;
+        bottom: 0;
+        left: 0;
+        width: min(#{$xg-sidebar-width + 32px}, 86vw);
+        background: $xg-bg-deep;
+        box-shadow: $xg-shadow-lg;
+        transform: translateX(-105%);
+        transition: transform $xg-duration $xg-ease;
+
+        .app-shell.nav-open & {
+            transform: none;
+        }
+    }
+}
+
+.app-backdrop {
+    display: none;
+
+    @include down($xg-bp-md) {
+        .app-shell.nav-open & {
+            display: block;
+            position: fixed;
+            inset: $xg-topbar-height 0 0 0;
+            z-index: $xg-z-sidebar - 1;
+            background: rgba(0, 0, 0, 0.55);
+            border: none;
+        }
+    }
+}
+
+.app-main {
+    grid-area: main;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+
+    &__inner {
+        display: flex;
+        flex-direction: column;
+        gap: $xg-space-5;
+        max-width: $xg-content-max;
+        margin: 0 auto;
+        padding: $xg-space-6 $xg-space-8 $xg-space-12;
+
+        @include down($xg-bp-md) {
+            padding: $xg-space-5 $xg-space-4 $xg-space-10;
+        }
+    }
+}
+
+// --- public pages ----------------------------------------------------------------------------------------
+
+.public-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.navbar {
+    position: sticky;
+    top: 0;
+    z-index: $xg-z-topbar;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $xg-space-4;
+    height: $xg-topbar-height + 8px;
+    padding: 0 clamp(#{$xg-space-4}, 6vw, #{$xg-space-12});
+    background: rgba($xg-bg-deep, 0.85);
+    border-bottom: 1px solid $xg-border;
+    backdrop-filter: blur(6px);
+
+    &__links {
+        display: flex;
+        align-items: center;
+        gap: $xg-space-2;
+    }
+}
+
+.public-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+footer.site-footer {
+    padding: $xg-space-10 clamp(#{$xg-space-4}, 6vw, #{$xg-space-12}) $xg-space-6;
+    background: rgba($xg-bg-deep, 0.7);
+    border-top: 1px solid $xg-border;
+    color: $xg-text-muted;
+
+    .site-footer__grid {
+        display: grid;
+        grid-template-columns: 2fr repeat(3, 1fr);
+        gap: $xg-space-8;
+        max-width: $xg-content-max;
+        margin: 0 auto;
+
+        @include down($xg-bp-md) {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    .site-footer__tagline {
+        margin: $xg-space-3 0 0;
+        max-width: 36ch;
+        font-size: $xg-text-sm;
+    }
+
+    h4 {
+        @include caps-label;
+        margin-bottom: $xg-space-3;
+        color: $xg-text;
+    }
+
+    ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: $xg-space-2;
+        font-size: $xg-text-sm;
+    }
+
+    a {
+        color: $xg-text-muted;
+
+        &:hover {
+            color: $xg-text;
+        }
+    }
+
+    .site-footer__bottom {
+        max-width: $xg-content-max;
+        margin: $xg-space-8 auto 0;
+        padding-top: $xg-space-4;
+        border-top: 1px solid $xg-border;
+        font-size: $xg-text-xs;
+    }
+}
+
+// --- sign in / sign up ---------------------------------------------------------------------------------------
+
+.auth-layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: $xg-space-8;
+    width: 100%;
+    max-width: $xg-content-max;
+    margin: 0 auto;
+    padding: $xg-space-10 clamp(#{$xg-space-4}, 6vw, #{$xg-space-12});
+
+    @include down($xg-bp-md) {
+        grid-template-columns: minmax(0, 1fr);
+        padding-top: $xg-space-6;
+    }
+
+    &__card {
+        @include card(true);
+        width: min(460px, 100%);
+        justify-self: center;
+        padding: $xg-space-8 $xg-space-8 $xg-space-6;
+        box-shadow: $xg-shadow-lg;
+
+        @include down($xg-bp-sm) {
+            padding: $xg-space-6 $xg-space-4;
+        }
+    }
+
+    &__visual {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: $xg-space-10;
+        text-align: center;
+
+        @include down($xg-bp-md) {
+            display: none;
+        }
+    }
+
+    &__claim {
+        max-width: 34ch;
+        color: $xg-text-muted;
+        font-size: $xg-text-lg;
+
+        strong {
+            color: $xg-text;
+        }
+    }
+}
+
+// --- landing ---------------------------------------------------------------------------------------------------
+
+.landing {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 clamp(#{$xg-space-4}, 6vw, #{$xg-space-12});
+
+    &__hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+        align-items: center;
+        gap: $xg-space-8;
+        min-height: 70vh;
+        padding: $xg-space-12 0;
+
+        @include down($xg-bp-md) {
+            grid-template-columns: minmax(0, 1fr);
+            min-height: 0;
+            text-align: center;
+
+            .landing__visual {
+                display: none;
+            }
+
+            .xg-btn-row {
+                justify-content: center;
+            }
+        }
+    }
+
+    &__eyebrow {
+        @include caps-label;
+        color: $xg-green-bright;
+        margin-bottom: $xg-space-3;
+    }
+
+    &__visual {
+        display: flex;
+        justify-content: center;
+    }
+
+    h1 {
+        font-size: $xg-text-hero;
+        font-weight: 800;
+        line-height: 1.02;
+        letter-spacing: -0.02em;
+        margin-bottom: $xg-space-5;
+
+        em {
+            font-style: normal;
+            color: $xg-green-bright;
+        }
+    }
+
+    &__lead {
+        max-width: 52ch;
+        font-size: $xg-text-lg;
+        color: $xg-text-muted;
+        margin-bottom: $xg-space-6;
+
+        strong {
+            color: $xg-text;
+            font-weight: $xg-weight-semibold;
+        }
+    }
+
+    &__section {
+        padding: $xg-space-12 0;
+        border-top: 1px solid $xg-border;
+
+        > h2 {
+            font-size: $xg-text-3xl;
+            margin-bottom: $xg-space-3;
+        }
+
+        > p {
+            max-width: 60ch;
+            color: $xg-text-muted;
+            font-size: $xg-text-lg;
+        }
+    }
+
+    &__features {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: $xg-space-4;
+        margin-top: $xg-space-6;
+
+        .xg-card {
+            gap: $xg-space-2;
+
+            i {
+                color: $xg-green-bright;
+                font-size: 20px;
+            }
+
+            h3 {
+                @include caps-label;
+                color: $xg-text;
+                font-size: $xg-text-sm;
+            }
+
+            p {
+                margin: 0;
+                color: $xg-text-muted;
+                font-size: $xg-text-sm;
+            }
+        }
+    }
+
+    &__signup {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: center;
+        gap: $xg-space-8;
+
+        @include down($xg-bp-md) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+}

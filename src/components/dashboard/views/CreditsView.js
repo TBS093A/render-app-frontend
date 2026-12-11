@@ -3,8 +3,8 @@ import { useResource } from '../../../hooks/useResource';
 import { resources } from '../../../redux/resources';
 import { CREDIT_ENTRY_KINDS, credits, formatCredits } from '../../../services';
 import { formatDate, formatPercent, shortId } from '../../../utils/format';
-import { ResourceList } from '../../ResourceList';
-import { DetailRows, Message, errorText } from '../../ui';
+import { FilterSelect, ResourceList } from '../../ResourceList';
+import { DetailRows, Message, Skeleton, errorText } from '../../ui';
 import { useDashboard, useSelection } from '../DashboardContext';
 
 const hours = (seconds) => (seconds == null ? '-' : `${(seconds / 3600).toFixed(2)} h`);
@@ -35,23 +35,28 @@ function Summary() {
     }, []);
     const { summary, prices, error } = state;
     if (error) return <Message>{errorText(error)}</Message>;
-    if (!summary || !prices) return <p>Loading...</p>;
 
-    const placement = summary.may_use_other_nodes
+    const placement = summary?.may_use_other_nodes
         ? 'Your work may run on other users’ shared nodes.'
         : 'Out of credits: new work runs only on your own nodes.';
     return (
-        <div className="user-settings">
-            <div className="settings-sections-container">
-                <div className="settings-section">
-                    <h3>Balance</h3>
-                    <p className="credit-balance" data-testid="credit-balance">
-                        {formatCredits(summary.balance)} credits
-                    </p>
-                    <p>{summary.billing ? placement : 'Billing is off: usage is recorded, nothing is refused.'}</p>
-                </div>
-                <div className="settings-section">
-                    <h3>Prices</h3>
+        <div className="settings-sections-container">
+            <div className="settings-section">
+                <h3>Balance</h3>
+                {summary ? (
+                    <>
+                        <p className="credit-balance" data-testid="credit-balance">
+                            {formatCredits(summary.balance)} credits
+                        </p>
+                        <p>{summary.billing ? placement : 'Billing is off: usage is recorded, nothing is refused.'}</p>
+                    </>
+                ) : (
+                    <Skeleton lines={2} />
+                )}
+            </div>
+            <div className="settings-section">
+                <h3>Prices</h3>
+                {prices ? (
                     <DetailRows
                         rows={[
                             ['GPU hour (per GPU of the node)', formatCredits(prices.credits_per_gpu_hour)],
@@ -60,7 +65,9 @@ function Summary() {
                             ['Your own nodes', 'free'],
                         ]}
                     />
-                </div>
+                ) : (
+                    <Skeleton lines={3} />
+                )}
             </div>
         </div>
     );
@@ -73,18 +80,7 @@ const CreditsDashboard = () => {
     const kind = list.query.filters.kind || '';
 
     const kindFilter = (
-        <select
-            className="status-filter"
-            value={kind}
-            onChange={(event) => list.fetchPage({ page: 1, filters: { kind: event.target.value } })}
-        >
-            <option value="">All kinds</option>
-            {CREDIT_ENTRY_KINDS.map((value) => (
-                <option key={value} value={value}>
-                    {value}
-                </option>
-            ))}
-        </select>
+        <FilterSelect resource={list} name="kind" options={CREDIT_ENTRY_KINDS} allLabel="All kinds" label="Filter by kind" />
     );
 
     const renderDetails = (entry) => (
@@ -115,7 +111,7 @@ const CreditsDashboard = () => {
         <>
             <Summary />
             <ResourceList
-                title="Credits"
+                title="Ledger"
                 resource={list}
                 columns={columns}
                 selectedId={selectedId}

@@ -1,32 +1,13 @@
 import React from 'react';
+import UserLoginForm from '../../components/forms/user_auth/userLogin';
+import { AuthLayout } from '../../components/PublicLayout';
 
-import '../../styles/general.scss';
+const LoginPage = () => (
+    <AuthLayout>
+        <UserLoginForm />
+    </AuthLayout>
+);
 
-import LargeCubeComponent from '../../components/largeCube.js';
-import UserLoginForm from '../../components/forms/user_auth/userLogin.js';
-import FootComponent from '../../components/foot.js';
-import NavBarComponent from '../../components/navbar.js';
+export const Head = () => <title>Sign in · XGPU</title>;
 
-const LoginPage = () => {
-    return (
-    <>
-        <NavBarComponent />
-        <div className="login-container" style={{"display": "flex"}}>
-            <main className="main-content">
-                <div style={{"padding-left": "200px"}}>
-                    <UserLoginForm />
-                </div>
-            </main>
-            <main className="main-content">
-                <div style={{"padding-right": "200px"}}>
-                    <LargeCubeComponent />
-                </div>
-            </main>
-        </div>
-        <FootComponent />
-    </>
-    )
-}
-
-
-export default LoginPage
+export default LoginPage;

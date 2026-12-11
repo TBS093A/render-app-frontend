@@ -1,0 +1,228 @@
+// Elements of single views: overview, serving, projects, audit, tokens.
+@use '../design' as *;
+
+// --- shared bits of the newer views -----------------------------------------------------------
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: $xg-space-3;
+}
+
+.cell-actions {
+    text-align: right;
+    white-space: nowrap;
+
+    button + button {
+        margin-left: 6px;
+    }
+}
+
+.tab-panel {
+    display: flex;
+    flex-direction: column;
+    gap: $xg-space-3;
+    padding-top: $xg-space-2;
+}
+
+.inline-create {
+    display: flex;
+    gap: $xg-space-2;
+
+    .xg-input {
+        max-width: 260px;
+    }
+}
+
+.settings-section .xg-card__header h3 {
+    @include caps-label;
+    color: $xg-text;
+}
+
+// Scopes of a token, as a grid of checkboxes.
+.scope-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: $xg-space-2 $xg-space-4;
+    margin: 0;
+    padding: $xg-space-3 $xg-space-4 $xg-space-4;
+    border: 1px solid $xg-border;
+    border-radius: $xg-radius-md;
+
+    legend {
+        @include caps-label;
+        padding: 0 $xg-space-1;
+    }
+
+    .form-field-checkbox > label {
+        font-family: $xg-font-mono;
+        font-size: $xg-text-xs;
+    }
+}
+
+// --- overview -------------------------------------------------------------------------------------
+
+.overview-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: $xg-space-4;
+}
+
+.overview-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    gap: $xg-space-4;
+    align-items: start;
+
+    @include down($xg-bp-lg) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.quick-actions {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: $xg-space-2;
+}
+
+.quick-action {
+    display: flex;
+    align-items: center;
+    gap: $xg-space-3;
+    width: 100%;
+    padding: $xg-space-3;
+    background: $xg-surface-sunken;
+    border: 1px solid $xg-border;
+    border-radius: $xg-radius-md;
+    color: $xg-text;
+    text-align: left;
+    cursor: pointer;
+    transition:
+        border-color $xg-duration-fast $xg-ease,
+        background-color $xg-duration-fast $xg-ease;
+    @include focus-ring;
+
+    > i:first-child {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        flex-shrink: 0;
+        border-radius: $xg-radius-md;
+        background: rgba($xg-green-bright, 0.12);
+        color: $xg-green-bright;
+    }
+
+    span {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    strong {
+        font-size: $xg-text-sm;
+    }
+
+    small {
+        color: $xg-text-muted;
+        font-size: $xg-text-xs;
+    }
+
+    &__chevron {
+        color: $xg-text-subtle;
+    }
+
+    &:hover {
+        border-color: $xg-border-brand;
+        background: rgba($xg-green-bright, 0.05);
+    }
+}
+
+// --- serving ----------------------------------------------------------------------------------------
+
+.traffic-cell {
+    display: flex;
+    align-items: center;
+    gap: $xg-space-2;
+    min-width: 120px;
+    font-variant-numeric: tabular-nums;
+
+    .xg-meter {
+        flex: 1;
+    }
+}
+
+.invoke-answer {
+    display: flex;
+    flex-direction: column;
+    gap: $xg-space-2;
+
+    &__meta {
+        font-size: $xg-text-xs;
+        color: $xg-text-muted;
+    }
+
+    .code-block {
+        max-height: 320px;
+        overflow: auto;
+    }
+}
+
+// --- projects ---------------------------------------------------------------------------------------
+
+.quota-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: $xg-space-4;
+}
+
+.quota-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: $xg-space-3;
+    background: $xg-surface-sunken;
+    border: 1px solid $xg-border;
+    border-radius: $xg-radius-md;
+
+    &__head {
+        display: flex;
+        justify-content: space-between;
+        gap: $xg-space-2;
+        font-size: $xg-text-sm;
+        color: $xg-text-muted;
+        font-variant-numeric: tabular-nums;
+
+        strong {
+            color: $xg-text;
+        }
+    }
+}
+
+// --- audit --------------------------------------------------------------------------------------------
+
+.audit-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $xg-space-2;
+
+    .audit-filter {
+        width: 170px;
+    }
+}
+
+.diff-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: $xg-space-4;
+
+    .code-block {
+        max-height: 280px;
+        overflow: auto;
+    }
+}
