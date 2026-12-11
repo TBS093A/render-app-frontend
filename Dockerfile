@@ -26,6 +26,7 @@ ENV XGPU_BACKEND_UPSTREAM=http://backend:9090 \
     NGINX_ENVSUBST_FILTER=XGPU_
 RUN rm -f /etc/nginx/conf.d/default.conf
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
+COPY --chmod=755 nginx/16-xgpu-upstream.envsh /docker-entrypoint.d/16-xgpu-upstream.envsh
 COPY --from=build /app/public /usr/share/nginx/html
 
 USER nginx

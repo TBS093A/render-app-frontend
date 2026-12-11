@@ -2,8 +2,9 @@
 # /etc/nginx/conf.d). Only XGPU_* variables are substituted (NGINX_ENVSUBST_FILTER in the
 # Dockerfile), so nginx variables like $uri stay as they are.
 #
-# XGPU_BACKEND_UPSTREAM: backend base URL, e.g. http://backend:9090 (no trailing slash).
-# The host name must resolve when nginx starts.
+# XGPU_BACKEND_UPSTREAM: backend base URL, e.g. http://backend:9090 (no path). The upstream
+# "xgpu_backend" is written by 16-xgpu-upstream.envsh, which also exports XGPU_BACKEND_SCHEME;
+# set XGPU_BACKEND_RESOLVER (docker compose: 127.0.0.11) to re-resolve the backend while running.
 
 map $http_upgrade $connection_upgrade {
     default upgrade;
@@ -22,9 +23,9 @@ server {
         try_files $uri $uri/ $uri.html =404;
     }
 
-    # API: /api/<path> -> ${XGPU_BACKEND_UPSTREAM}/<path>
+    # API: /api/<path> -> backend /<path>
     location /api/ {
-        proxy_pass ${XGPU_BACKEND_UPSTREAM}/;
+        proxy_pass ${XGPU_BACKEND_SCHEME}://xgpu_backend/;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -37,7 +38,7 @@ server {
     # Live job events (WebSocket): /api/jobs/<id>/events -> /jobs/<id>/events, kept open long.
     location ~ ^/api/jobs/[^/]+/events$ {
         rewrite ^/api/(.*)$ /$1 break;
-        proxy_pass ${XGPU_BACKEND_UPSTREAM};
+        proxy_pass ${XGPU_BACKEND_SCHEME}://xgpu_backend;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;
