@@ -145,7 +145,12 @@ jobs:
             if curl -fsS -o /dev/null http://localhost:8080/healthz; then rc=0; break; fi
             sleep 1
           done
-          if [ "$rc" -eq 0 ] && ! curl -fsS http://localhost:8080/ | grep -qi "<html"; then rc=1; fi
+          # read the whole body first: `curl | grep -q` fails under pipefail once the page outgrows
+          # one pipe buffer (grep exits on the first match, curl gets EPIPE -> exit 23)
+          if [ "$rc" -eq 0 ]; then
+            body=$(curl -fsS http://localhost:8080/) || rc=1
+            grep -qi "<html" <<< "${body:-}" || rc=1
+          fi
           code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/does-not-exist)
           if [ "$code" != 404 ]; then rc=1; fi
           docker logs frontend
