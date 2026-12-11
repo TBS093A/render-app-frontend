@@ -88,7 +88,7 @@
             width: 16px;
             height: 16px;
             margin: 0;
-            accent-color: $xg-green-bright;
+            accent-color: $xg-accent-bright;
         }
     }
 
@@ -191,7 +191,7 @@
     padding: $xg-space-4;
     border: 1.5px dashed $xg-border-brand;
     border-radius: $xg-radius-lg;
-    background: rgba($xg-green-bright, 0.04);
+    background: rgba($xg-accent-rgb,0.04);
     color: $xg-text-muted;
     text-align: center;
     transition:
@@ -203,14 +203,14 @@
         font-family: 'Font Awesome 6 Free';
         font-weight: 900;
         font-size: 22px;
-        color: $xg-green-bright;
+        color: $xg-accent-bright;
         margin-bottom: $xg-space-1;
     }
 
     &:hover,
     &.dragging {
-        background: rgba($xg-green-bright, 0.09);
-        border-color: $xg-green-bright;
+        background: rgba($xg-accent-rgb,0.09);
+        border-color: $xg-accent-bright;
     }
 
     &:focus-within {
@@ -290,7 +290,7 @@
         padding: $xg-space-8 $xg-space-6 $xg-space-6;
         background: $xg-surface-raised;
         border: 1px solid $xg-border-strong;
-        border-top: 2px solid $xg-green;
+        border-top: 2px solid $xg-accent-bright;
         border-radius: $xg-radius-lg;
         box-shadow: $xg-shadow-lg;
         animation: xg-modal-in $xg-duration $xg-ease;
