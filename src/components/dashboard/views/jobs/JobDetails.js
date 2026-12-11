@@ -204,6 +204,8 @@ export function JobDetails({ jobId, onCancel, onChange }) {
                     ['Progress', <ProgressBar value={job.progress} />],
                     ['Updates', CONNECTION_LABELS[connection]],
                     ['Priority', job.priority],
+                    ['Project', job.project_id ? `#${job.project_id}` : undefined],
+                    ['Secrets', job.secret_refs?.length ? job.secret_refs.join(', ') : undefined],
                     ['Created', formatDate(job.created_at)],
                     ['Started', formatDate(job.started_at)],
                     ['Finished', formatDate(job.finished_at)],

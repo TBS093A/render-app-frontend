@@ -11,6 +11,8 @@ import ThreeDModelsDashboard from './views/Models3dView';
 import RendersDashboard from './views/RendersView';
 import AIModelsDashboard from './views/AiModelsView';
 import DatasetsDashboard from './views/DatasetsView';
+import ExperimentsDashboard from './views/experiments/ExperimentsView';
+import ModelRegistryDashboard from './views/experiments/ModelRegistryView';
 import ProjectsDashboard from './views/projects/ProjectsView';
 import GroupsDashboard from './views/GroupsView';
 import AuditDashboard from './views/AuditView';
@@ -119,6 +121,20 @@ export const MENU = [
                 label: 'Datasets',
                 lead: 'Files uploaded or made by jobs; sealed datasets are inputs of new jobs.',
                 component: DatasetsDashboard,
+            },
+            {
+                view: 'experiments',
+                icon: 'fa-flask',
+                label: 'Experiments',
+                lead: 'Training runs side by side: params, metrics, manifests and reproducible clones.',
+                component: ExperimentsDashboard,
+            },
+            {
+                view: 'model-registry',
+                icon: 'fa-code-branch',
+                label: 'Model Registry',
+                lead: 'Versioned model artifacts, promoted from staging to production, with their lineage.',
+                component: ModelRegistryDashboard,
             },
         ],
     },

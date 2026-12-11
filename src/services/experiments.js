@@ -1,0 +1,40 @@
+// Experiment tracking (runs, metrics, reproducible clones) and the model registry (families,
+// versions, promotions, lineage): /experiments/v1 and /models/v1 of the backend.
+// The backend has no list endpoints for experiments or families yet: the views keep the ones the
+// user created or opened (utils/recent.js) and load everything else by id.
+import client, { data } from './client';
+
+export const MODEL_STAGES = ['STAGING', 'PRODUCTION', 'ARCHIVED'];
+export const MODEL_FRAMEWORKS = ['pytorch', 'tensorflow', 'jax', 'onnx', 'transformers', 'diffusers', 'other'];
+
+const enc = encodeURIComponent;
+const experimentPath = (id) => `/experiments/v1/experiments/${enc(id)}`;
+const runPath = (id) => `/experiments/v1/runs/${enc(id)}`;
+
+export const experiments = {
+    /** body: { project_id, name, description?, tags[] } */
+    create: (body) => client.post('/experiments/v1/experiments', body).then(data),
+    /** { experiment_id, runs[] }; filters: tag, dataset_version_id, base_model_version_id, param_key, param_value */
+    compare: (id, filters = {}) => client.get(`${experimentPath(id)}/compare`, { params: filters }).then(data),
+    /** body: { name, job_id?, tags[], notes?, params{} } */
+    addRun: (id, body) => client.post(`${experimentPath(id)}/runs`, body).then(data),
+
+    /** { name, total_points, returned_points, downsampled, points: [{ step, value }] } */
+    metric: (runId, name, { maxPoints = 500 } = {}) =>
+        client.get(`${runPath(runId)}/metrics/${enc(name)}`, { params: { max_points: maxPoints } }).then(data),
+    logMetrics: (runId, points) => client.post(`${runPath(runId)}/metrics`, { points }).then(data),
+    manifest: (runId) => client.get(`${runPath(runId)}/manifest`).then(data),
+    /** { cloned_from_run_id, run_id, clone_spec } */
+    clone: (runId) => client.post(`${runPath(runId)}/clone`).then(data),
+};
+
+export const modelRegistry = {
+    /** body: { project_id, name, framework, license?, model_card? } */
+    createFamily: (body) => client.post('/models/v1/families', body).then(data),
+    /** body: { artifact_uri, artifact_digest, source_run_id?, base_version_id?, aliases[] }; starts in STAGING */
+    registerVersion: (familyId, body) => client.post(`/models/v1/families/${enc(familyId)}/versions`, body).then(data),
+    /** body: { stage, alias?, note? } */
+    promote: (versionId, body) => client.post(`/models/v1/versions/${enc(versionId)}/promote`, body).then(data),
+    /** { model_version, source_run, base_model_version } */
+    lineage: (versionId) => client.get(`/models/v1/versions/${enc(versionId)}/lineage`).then(data),
+};

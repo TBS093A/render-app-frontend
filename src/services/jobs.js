@@ -17,8 +17,13 @@ export const jobs = {
      */
     workloads: () => client.get('/workloads').then(data),
 
-    submit: ({ workload_type, params, priority = 0 }, idempotencyKey) =>
-        postOnce('/jobs', { workload_type, params, priority }, idempotencyKey),
+    /** project_id / secret_refs (names of that project's secrets) are optional. */
+    submit: ({ workload_type, params, priority = 0, project_id, secret_refs }, idempotencyKey) =>
+        postOnce(
+            '/jobs',
+            { workload_type, params, priority, ...(project_id ? { project_id, secret_refs: secret_refs || [] } : {}) },
+            idempotencyKey,
+        ),
 
     cancel: (id) => client.post(`${resource.itemPath(id)}/cancel`).then(data),
 

@@ -8,6 +8,7 @@ import { ShareWithGroup } from '../../../ShareWithGroup';
 import { Modal, ProgressBar, StatusText, confirmed } from '../../../ui';
 import { useSelection } from '../../DashboardContext';
 import { useActionRunner, useModal } from '../../common';
+import { useProjectOptions } from '../../projectOptions';
 import { JobDetails } from './JobDetails';
 import { JobForm } from './JobForm';
 
@@ -27,6 +28,7 @@ const JobsDashboard = () => {
     const { modal, open, close } = useModal();
     const { notice, run } = useActionRunner();
     const status = list.query.filters.status || '';
+    const projectOptions = useProjectOptions();
 
     const cancel = run(async (job) => {
         if (!confirmed(`Cancel job ${shortId(job.id)}?`)) return null;
@@ -39,8 +41,19 @@ const JobsDashboard = () => {
         { label: 'Share', onClick: () => open('share', job) },
     ];
 
-    const statusFilter = (
-        <FilterSelect resource={list} name="status" options={JOB_STATUSES} allLabel="All statuses" label="Filter by status" />
+    const filters = (
+        <>
+            <FilterSelect resource={list} name="status" options={JOB_STATUSES} allLabel="All statuses" label="Filter by status" />
+            {projectOptions.options.length > 0 && (
+                <FilterSelect
+                    resource={list}
+                    name="project_id"
+                    options={projectOptions.options}
+                    allLabel="All projects"
+                    label="Filter by project"
+                />
+            )}
+        </>
     );
 
     return (
@@ -53,7 +66,7 @@ const JobsDashboard = () => {
                 actions={actions}
                 selectedId={selectedId}
                 onSelect={select}
-                toolbar={statusFilter}
+                toolbar={filters}
                 renderDetails={(job) => <JobDetails key={job.id} jobId={job.id} onCancel={cancel} onChange={list.upserted} />}
                 onCreate={() => open('create')}
                 createLabel="New Job"

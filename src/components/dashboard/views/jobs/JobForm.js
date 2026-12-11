@@ -11,6 +11,7 @@ import {
     validateSchemaValues,
 } from '../../../forms/SchemaForm';
 import { Message } from '../../../ui';
+import { ProjectScopeFields, useProjectScope } from './ProjectScope';
 import { WorkloadPicker, useChoices, useWorkloads } from './workloads';
 
 const PRIORITY_FIELD = '__priority';
@@ -61,6 +62,7 @@ function WorkloadParamsForm({ workloads, workload, choices, initialParams, onSub
         return errors;
     });
     const next = useNextStep(workloads, workload);
+    const scope = useProjectScope();
     // One key per form: a retried submission (e.g. after a dropped connection) cannot create a second job.
     const idempotencyKey = useRef(uuid());
 
@@ -69,7 +71,7 @@ function WorkloadParamsForm({ workloads, workload, choices, initialParams, onSub
         const priority = Number(form.values[PRIORITY_FIELD]);
         const nextStep = next.step();
         if (!nextStep) {
-            onSubmitted(await jobs.submit({ ...first, priority }, idempotencyKey.current));
+            onSubmitted(await jobs.submit({ ...first, priority, ...scope.body() }, idempotencyKey.current));
             return;
         }
         const pipeline = await pipelines.submit({ steps: [first, nextStep], priority }, idempotencyKey.current);
@@ -86,6 +88,7 @@ function WorkloadParamsForm({ workloads, workload, choices, initialParams, onSub
             {workload.description && <div className="field-help">{workload.description}</div>}
             <SchemaFields schema={schema} field={form.field} choices={choices} />
             <Field {...form.field(PRIORITY_FIELD)} label="PRIORITY" type="number" min={-100} max={100} step={1} help="Higher runs first (-100..100)." />
+            <ProjectScopeFields scope={scope} pipeline={Boolean(next.schema)} />
             {next.followers.length > 0 && (
                 <Field
                     name="next-step"
