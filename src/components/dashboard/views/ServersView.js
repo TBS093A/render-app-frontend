@@ -111,8 +111,17 @@ const columns = [
         },
     },
     { label: 'Reputation', value: (server) => formatPercent(server.reputation ?? 0.5) },
+    { label: 'Agent', value: (server) => formatAgent(server) },
     { label: 'Last heartbeat', value: (server) => formatAgo(server.last_heartbeat_at) },
 ];
+
+/** The agent build a node registered with: a release (0.5.0) or a commit (shortened), and its runner. */
+function formatAgent(server) {
+    const version = server.agent_version;
+    if (!version) return 'unknown (older agent)';
+    const shown = /^[0-9a-f]{40}$/i.test(version) ? version.slice(0, 7) : version;
+    return server.agent_runner ? `${shown} (${server.agent_runner})` : shown;
+}
 
 const ServersDashboard = () => {
     const [selectedId, select] = useSelection();
@@ -154,6 +163,9 @@ const ServersDashboard = () => {
                   gpu: polled.gpu,
                   last_metrics: polled.last_metrics,
                   active_workloads: polled.active_workloads,
+                  capabilities: polled.capabilities,
+                  agent_version: polled.agent_version,
+                  agent_runner: polled.agent_runner,
               }
             : server;
         return (
@@ -170,6 +182,7 @@ const ServersDashboard = () => {
                         ['Last heartbeat', `${formatAgo(liveServer.last_heartbeat_at)} (${formatDate(liveServer.last_heartbeat_at)})`],
                         ['GPU', formatGpu(liveServer.gpu)],
                         ['RAM', liveServer.ram],
+                        ['Agent', formatAgent(liveServer)],
                         ['Capabilities', (liveServer.capabilities || []).join(', ') || '-'],
                         ['Site', liveServer.site],
                         ['Labels', liveServer.labels ? JSON.stringify(liveServer.labels) : '-'],
