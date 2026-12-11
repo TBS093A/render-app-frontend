@@ -16,12 +16,20 @@ export const EXAMPLE_INPUTS = {
     classification: { text: 'This render looks great!' },
 };
 
+/**
+ * Python versions a native node (no Docker) may build for a replica: the backend's
+ * XGPU_PYTHON_VERSIONS (first = default), offered as the `python` enum of the AI workloads.
+ */
+export const pythonVersionsOf = (workloads) =>
+    (workloads || []).map((workload) => workload.params_schema?.properties?.python?.enum).find(Boolean) || [];
+
 const resource = createResource('/endpoints');
 const revisionsPath = (id) => `${resource.itemPath(id)}/revisions`;
 
 export const endpoints = {
     ...resource,
 
+    pythonVersions: () => client.get('/workloads').then(data).then(pythonVersionsOf),
     revisions: (id) => client.get(revisionsPath(id)).then(data),
     addRevision: (id, params) => client.post(revisionsPath(id), { params }).then(data),
     markReady: (id, revisionId) => client.post(`${revisionsPath(id)}/${encodeURIComponent(revisionId)}/ready`).then(data),

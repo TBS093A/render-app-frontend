@@ -26,6 +26,14 @@ function useModelOptions() {
     );
 }
 
+/** Python versions for native nodes; '' keeps the backend's default (the first). */
+function usePythonOptions() {
+    const versions = useAsync(() => endpoints.pythonVersions(), []);
+    const offered = versions.data || [];
+    const fallback = offered.length ? `Default (${offered[0]})` : 'Default';
+    return [{ value: '', label: fallback }].concat(offered.map((version) => ({ value: version, label: `Python ${version}` })));
+}
+
 const validateEndpoint = validator({
     name: [rules.required],
     ai_model_id: [rules.required],
@@ -37,6 +45,7 @@ const validateEndpoint = validator({
 
 export function EndpointForm({ onCreated }) {
     const modelOptions = useModelOptions();
+    const pythonOptions = usePythonOptions();
     const form = useForm(
         {
             name: '',
@@ -44,6 +53,7 @@ export function EndpointForm({ onCreated }) {
             task: SERVING_TASKS[0],
             runtime: SERVING_RUNTIMES[0],
             device: SERVING_DEVICES[0],
+            python: '',
             min_replicas: '0',
             max_replicas: '1',
             target_backlog: '8',
@@ -56,7 +66,13 @@ export function EndpointForm({ onCreated }) {
         onCreated(
             await endpoints.create({
                 name: values.name.trim(),
-                params: { ai_model_id: Number(values.ai_model_id), task: values.task, runtime: values.runtime, device: values.device },
+                params: {
+                    ai_model_id: Number(values.ai_model_id),
+                    task: values.task,
+                    runtime: values.runtime,
+                    device: values.device,
+                    ...(values.python ? { python: values.python } : {}),
+                },
                 min_replicas: Number(values.min_replicas),
                 max_replicas: Number(values.max_replicas),
                 target_backlog: Number(values.target_backlog),
@@ -72,6 +88,15 @@ export function EndpointForm({ onCreated }) {
                 <Field {...form.field('runtime')} label="RUNTIME" type="select" options={optionsOf(SERVING_RUNTIMES)} />
                 <Field {...form.field('device')} label="DEVICE" type="select" options={optionsOf(SERVING_DEVICES)} />
             </div>
+            {values.runtime === 'simple-transformers' && (
+                <Field
+                    {...form.field('python')}
+                    label="PYTHON"
+                    type="select"
+                    options={pythonOptions}
+                    help="Nodes without Docker build this Python with torch for the replica; Docker nodes use the inference image"
+                />
+            )}
             <div className="form-row">
                 <Field {...form.field('min_replicas')} label="MIN REPLICAS" type="number" min={0} max={10} help="0: scales to zero when idle" />
                 <Field {...form.field('max_replicas')} label="MAX REPLICAS" type="number" min={1} max={10} />
