@@ -31,11 +31,13 @@ function localFolder(name, files) {
 }
 
 async function ok(response) {
-    if (!response.ok()) throw new Error(`${response.request().method()} ${response.url()}: ${response.status()} ${await response.text()}`);
+    if (!response.ok()) {
+        throw new Error(`${response.url()}: ${response.status()} ${response.statusText()} ${await response.text()}`);
+    }
     return response.status() === 204 ? null : response.json();
 }
 
-/** Talks to a node's agent API like xgpu-agent' xgpu-agent, step by step. */
+/** Talks to a node's agent API like xgpu-agent, step by step. */
 class FakeAgent {
     constructor(request, token) {
         this.request = request;
@@ -54,14 +56,29 @@ class FakeAgent {
         return this.call('POST', '/heartbeat', { running_attempt_ids: running });
     }
 
-    /** Heartbeats until the scheduler hands out ``count`` assignments (it runs every ~2 s). */
-    async assignments(count = 1, timeoutMs = 30_000) {
+    /** Heartbeats until the scheduler hands out ``count`` assignments (optionally scoped to ``jobId``). */
+    async assignments(count = 1, timeoutMs = 30_000, { jobId } = {}) {
         const found = [];
         const deadline = Date.now() + timeoutMs;
         while (found.length < count) {
-            if (Date.now() > deadline) throw new Error(`expected ${count} assignment(s), got ${found.length}`);
+            if (Date.now() > deadline) {
+                throw new Error(
+                    `expected ${count} assignment(s)${jobId ? ` for job ${jobId}` : ''}, got ${found.length}`
+                );
+            }
             const beat = await this.heartbeat(found.map((a) => a.attempt_id));
-            found.push(...beat.assignments);
+            for (const assignment of beat.assignments) {
+                const matchesJob =
+                    !jobId ||
+                    assignment.job_id === jobId ||
+                    (assignment.outputs?.prefix || '').includes(`/${jobId}/`);
+                if (matchesJob) {
+                    found.push(assignment);
+                } else {
+                    // Release slot immediately if a stray queued job from another test was offered.
+                    await this.event(assignment, { status: 'FAILED', error: 'e2e: unrelated job assignment ignored' });
+                }
+            }
             if (found.length < count) await new Promise((resolve) => setTimeout(resolve, 1000));
         }
         return found;

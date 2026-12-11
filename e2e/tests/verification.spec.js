@@ -8,13 +8,13 @@ async function renderedOnBobCheckedOnCarol(backend, checkFrame) {
     const bobNode = await backend.node(bob, { shared: true });
     const job = await backend.renderJob(alice, { model_id: model.id, frame_start: 1, frame_end: 1 });
 
-    const [work] = await bobNode.agent.assignments(1);
+    const [work] = await bobNode.agent.assignments(1, 30_000, { jobId: job.id });
     expect(work.outputs.prefix).toContain(`/renders/${job.id}/`);
     await bobNode.agent.run(work, { 'frame_0001.png': frame('grey') });
 
     // bob's node never checks its own work: the check waits for another owner's node
     const carolNode = await backend.node(carol, { shared: true });
-    const [check] = await carolNode.agent.assignments(1);
+    const [check] = await carolNode.agent.assignments(1, 30_000, { jobId: job.id });
     expect(check.outputs.prefix).toContain(`/checks/${job.id}/`);
     await carolNode.agent.run(check, { 'frame_0001.png': frame(checkFrame) });
     return { alice, bob, bobNode, job };
