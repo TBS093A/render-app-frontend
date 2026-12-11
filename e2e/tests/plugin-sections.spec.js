@@ -103,7 +103,11 @@ test('a plugin section in its own colour, with a page built from its manifest', 
     await dialog.locator('input[name="demo.destroy_machine-reason"]').fill('retired');
     await dialog.locator('button[type="submit"]').click();
     await expect(dialog).toContainText('Done: succeeded');
-    expect(submitted.at(-1)).toMatchObject({ operation_name: 'demo.destroy_machine', input: { external_uid: 'lab-b/cpu-01', reason: 'retired' } });
+    expect(submitted.find((op) => op.operation_name === 'demo.destroy_machine')).toMatchObject({
+        input: { external_uid: 'lab-b/cpu-01', reason: 'retired' },
+    });
+    // a change refreshes what the page shows
+    await expect.poll(() => submitted.filter((op) => op.operation_name === 'demo.list_machines').length).toBe(2);
 });
 
 test('a plugin page of a plugin that is gone says so', async ({ page, backend, signIn }) => {
