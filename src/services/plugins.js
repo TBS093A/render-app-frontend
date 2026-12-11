@@ -6,6 +6,10 @@ import client, { data } from './client';
  */
 export const plugins = {
     list: () => client.get('/plugins').then(data),
+    /** xgpu-plugin-* repositories on GitHub offered for install (admin only). */
+    available: () => client.get('/plugins/available').then(data),
+    /** Register (or upgrade to) a GitHub plugin release: { repo, ref?, base_url? }. */
+    install: (payload) => client.post('/plugins/install', payload).then(data),
     get: (pluginId) => client.get(`/plugins/${encodeURIComponent(pluginId)}`).then(data),
     impact: (pluginId) => client.get(`/plugins/${encodeURIComponent(pluginId)}/impact`).then(data),
     enable: (pluginId) => client.post(`/plugins/${encodeURIComponent(pluginId)}/enable`).then(data),
