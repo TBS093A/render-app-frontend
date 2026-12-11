@@ -1,8 +1,8 @@
 # UI TESTS (Playwright, e2e/) as a reusable workflow - one definition for every place that runs them:
 #
-#   render-app-frontend pre-merge   only for PRs labelled "e2e" (frontend image under test)
-#   render-app-frontend post-merge  always: release qualification of the frontend candidate
-#   render-app-backend  post-merge  always: release qualification of the backend candidate
+#   xgpu-frontend pre-merge   only for PRs labelled "e2e" (frontend image under test)
+#   xgpu-frontend post-merge  always: release qualification of the frontend candidate
+#   xgpu-backend  post-merge  always: release qualification of the backend candidate
 #
 # Each image is either a reference (pulled) or a local tag loaded first from an artifact of the
 # calling run (image.tar). An empty image means the latest GitHub release of that repository.
@@ -13,7 +13,7 @@ on:
   workflow_call:
     inputs:
       frontend_image:
-        description: image to test; empty = latest render-app-frontend release
+        description: image to test; empty = latest xgpu-frontend release
         type: string
         default: ""
       frontend_image_artifact:
@@ -21,7 +21,7 @@ on:
         type: string
         default: ""
       backend_image:
-        description: backend to test against; empty = latest render-app-backend release
+        description: backend to test against; empty = latest xgpu-backend release
         type: string
         default: ""
       backend_image_artifact:
@@ -30,7 +30,7 @@ on:
         default: ""
       tests_ref:
         description: >-
-          ref of render-app-frontend whose e2e/ runs, when called from another repository;
+          ref of xgpu-frontend whose e2e/ runs, when called from another repository;
           empty = the tests of the frontend under test (its release tag, or develop for an image)
         type: string
         default: ""
@@ -50,7 +50,7 @@ jobs:
         id: tests
         env:
           GH_TOKEN: ${{ github.token }}
-          SELF: ${{ github.repository == 'TBS093A/render-app-frontend' }}
+          SELF: ${{ github.repository == 'TBS093A/xgpu-frontend' }}
           TESTS_REF: ${{ inputs.tests_ref }}
           FRONTEND_IMAGE: ${{ inputs.frontend_image }}
         run: |
@@ -58,7 +58,7 @@ jobs:
           # read the latest frontend release once: its image and its tests must be the same one
           release=""
           if [ -z "$FRONTEND_IMAGE" ]; then
-            release=$(gh release view --repo TBS093A/render-app-frontend --json tagName --jq .tagName)
+            release=$(gh release view --repo TBS093A/xgpu-frontend --json tagName --jq .tagName)
           fi
           if [ "$SELF" = true ]; then ref=""   # the commit under test
           elif [ -n "$TESTS_REF" ]; then ref=$TESTS_REF
@@ -69,7 +69,7 @@ jobs:
           { echo "ref=$ref"; echo "release=${release#v}"; } >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
         with:
-          repository: TBS093A/render-app-frontend
+          repository: TBS093A/xgpu-frontend
           ref: ${{ steps.tests.outputs.ref }}
           persist-credentials: false
       - uses: actions/download-artifact@v4
@@ -91,8 +91,12 @@ jobs:
           done
           rm -rf .images
           latest() { gh release view --repo "TBS093A/$1" --json tagName --jq '.tagName | ltrimstr("v")'; }
-          FRONTEND_IMAGE=${FRONTEND_IMAGE:-ghcr.io/tbs093a/render-app-frontend:$FRONTEND_RELEASE}  # the tests' release
-          BACKEND_IMAGE=${BACKEND_IMAGE:-ghcr.io/tbs093a/render-app-backend:$(latest render-app-backend)}
+          resolve_image() {
+            if docker manifest inspect "$1" >/dev/null 2>&1; then echo "$1"; else echo "$2"; fi
+          }
+          BACKEND_TAG=$(latest xgpu-backend)
+          FRONTEND_IMAGE=${FRONTEND_IMAGE:-$(resolve_image "ghcr.io/tbs093a/xgpu-frontend:$FRONTEND_RELEASE" "ghcr.io/tbs093a/render-app-frontend:$FRONTEND_RELEASE")}
+          BACKEND_IMAGE=${BACKEND_IMAGE:-$(resolve_image "ghcr.io/tbs093a/xgpu-backend:$BACKEND_TAG" "ghcr.io/tbs093a/render-app-backend:$BACKEND_TAG")}
           echo "frontend: $FRONTEND_IMAGE" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "backend:  $BACKEND_IMAGE" | tee -a "$GITHUB_STEP_SUMMARY"
           {

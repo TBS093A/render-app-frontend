@@ -35,7 +35,7 @@ async function ok(response) {
     return response.status() === 204 ? null : response.json();
 }
 
-/** Talks to a node's agent API like render-app-scripts' xgpu-agent, step by step. */
+/** Talks to a node's agent API like xgpu-agent' xgpu-agent, step by step. */
 class FakeAgent {
     constructor(request, token) {
         this.request = request;

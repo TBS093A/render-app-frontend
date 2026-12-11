@@ -29,8 +29,8 @@ so the storage endpoint must be reachable from the browser.
 npm ci
 XGPU_BACKEND_UPSTREAM=http://localhost:9090 npm run develop   # http://localhost:8000
 npm run build                                                # static site in public/
-docker build -t render-app-frontend .
-docker run -p 8080:8080 -e XGPU_BACKEND_UPSTREAM=http://host.docker.internal:9090 render-app-frontend
+docker build -t xgpu-frontend .
+docker run -p 8080:8080 -e XGPU_BACKEND_UPSTREAM=http://host.docker.internal:9090 xgpu-frontend
 ```
 
 ## UI tests
@@ -61,7 +61,7 @@ CI runs them through one reusable workflow, `.github/workflows/ui-e2e.yml`:
 Releases publish the image post-merge tested, not a rebuild.
 
 ```shell
-docker build -t render-app-frontend:e2e .
+docker build -t xgpu-frontend:e2e .
 docker compose -f e2e/compose.yml up -d        # XGPU_BACKEND_TAG picks the backend release
 cd e2e && npm ci && npx playwright install chromium && npx playwright test
 docker compose -f e2e/compose.yml down -v

@@ -85,7 +85,7 @@ function TokenReveal({ server }) {
             <CopyButton text={server.token} label="Copy token" />
 
             <h3>Start the agent on the GPU machine</h3>
-            <p>From a checkout of the xgpu node agent (render-app-scripts), install it as a service:</p>
+            <p>From a checkout of the xgpu node agent (xgpu-agent), install it as a service:</p>
             <pre className="code-block">{install}</pre>
             <CopyButton text={install} label="Copy command" />
             <p>Or put these settings into /etc/xgpu-agent/agent.env (or the environment) and run xgpu-agent:</p>
