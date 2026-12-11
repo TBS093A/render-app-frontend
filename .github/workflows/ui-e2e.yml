@@ -72,10 +72,10 @@ jobs:
           repository: TBS093A/xgpu-frontend
           ref: ${{ steps.tests.outputs.ref }}
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         if: inputs.frontend_image_artifact != ''
         with: { name: "${{ inputs.frontend_image_artifact }}", path: .images/frontend }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         if: inputs.backend_image_artifact != ''
         with: { name: "${{ inputs.backend_image_artifact }}", path: .images/backend }
       - name: images under test
@@ -136,13 +136,13 @@ jobs:
       - name: stack logs
         if: failure()
         run: docker compose -f e2e/compose.yml logs --no-color --tail 200 backend frontend
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: gate-ui-e2e
           path: gate-results.json
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: failure()
         with:
           name: playwright-report

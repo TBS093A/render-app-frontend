@@ -226,3 +226,106 @@
         overflow: auto;
     }
 }
+
+// --- experiments / model registry ------------------------------------------------------------------
+
+.recent-workspace {
+    &__toolbar {
+        align-items: flex-end;
+    }
+
+    &__hint {
+        margin: 0;
+        display: flex;
+        gap: $xg-space-2;
+        align-items: center;
+    }
+
+    .link-button[aria-current] {
+        font-weight: $xg-weight-semibold;
+    }
+}
+
+// "Open by id": one field and its button on a line.
+.open-by-id {
+    flex: 1;
+    min-width: 260px;
+
+    .form {
+        flex-direction: row;
+        align-items: flex-end;
+        gap: $xg-space-2;
+        padding: 0;
+        background: none;
+        border: none;
+        box-shadow: none;
+    }
+
+    .form-field {
+        flex: 1;
+    }
+}
+
+.details-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $xg-space-2;
+
+    h4 {
+        flex: 1;
+        margin: 0;
+    }
+}
+
+.inline-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: $xg-space-2;
+    font-family: $xg-font-mono;
+    overflow-wrap: anywhere;
+}
+
+.model-card {
+    max-height: 220px;
+    overflow: auto;
+    white-space: pre-wrap;
+}
+
+.metric-chart {
+    margin: $xg-space-3 0 0;
+
+    svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        background: $xg-bg-deep;
+        border: 1px solid $xg-border;
+        border-radius: $xg-radius-md;
+    }
+
+    &__axis {
+        stroke: $xg-border-strong;
+    }
+
+    &__tick {
+        fill: $xg-text-subtle;
+        font-size: 11px;
+        font-family: $xg-font-mono;
+    }
+
+    &__line {
+        fill: none;
+        stroke: $xg-green-bright;
+        stroke-width: 2;
+        stroke-linejoin: round;
+    }
+
+    &__dot {
+        fill: $xg-green-bright;
+    }
+
+    figcaption {
+        margin-top: $xg-space-2;
+    }
+}
